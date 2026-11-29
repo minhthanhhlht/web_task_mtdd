@@ -9,8 +9,9 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Link } from '@astryxdesign/core/Link';
 import { Selector } from '@astryxdesign/core/Selector';
-import { pixel, proportional, TableSelectionToolbar, useTableSelection, useTableSelectionState, useTableSortable } from '@astryxdesign/core/Table';
+import { pixel, proportional, useTableSelection, useTableSelectionState, useTableSortable } from '@astryxdesign/core/Table';
 import DataTable from './DataTable.jsx';
+import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { deleteTasks, listTasks, saveEod } from '../api.js';
 import { getReportStatus, REPORT_LEVEL_VARIANT } from '../reportStatus.js';
@@ -203,10 +204,11 @@ export default function TaskListView({ archived }) {
 
       <ErrorBox message={error} onRetry={load} />
       {selectionState.hasSelection && (
-        <TableSelectionToolbar
-          selection={selectionState}
-          startContent={<Button label={`Xóa ${selectionState.selectedCount} task`} variant="destructive" onClick={deleteSelected} />}
-        />
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-(--color-border) bg-(--color-background-muted) px-3 py-2">
+          <Text weight="medium">Đã chọn {selectionState.selectedCount} task</Text>
+          <Button label={`Xóa ${selectionState.selectedCount} task`} variant="destructive" size="sm" onClick={deleteSelected} />
+          <Button label="Bỏ chọn" variant="ghost" size="sm" onClick={selectionState.clearSelection} />
+        </div>
       )}
       <DataTable
         minWidth={isAdmin ? 1590 : 1470}
