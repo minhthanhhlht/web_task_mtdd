@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-11-29 — Làm gọn ba thẻ số liệu đầu trang
+
+- `TaskStats.jsx`: thẻ gọn một hàng (ô icon nền nhạt theo tông xanh dương / xanh lá, số lớn, nhãn nhỏ); thẻ "Cần cập nhật tiến độ" khi > 0 chuyển đỏ (icon, số, viền) cho nổi bật. Chỉ dùng token Astryx; rộng tối đa 3xl trên màn lớn.
+
 ## 2026-11-29 — Đổi font sang Be Vietnam Pro
 
 - Font Figtree của theme neutral không có bộ chữ tiếng Việt nên chữ có dấu rơi về font hệ thống. Đổi sang Be Vietnam Pro (SIL OFL): 12 file woff2 (latin, latin-ext, vietnamese × 400/500/600/700) tự host ở `frontend/public/fonts/`, `@font-face` ở cuối `index.css`, ghi đè `--font-family-body/heading` trong khối accent của theme neutral. Không thêm thư viện.
