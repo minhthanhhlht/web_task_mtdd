@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-11-29 — Đổi font sang Be Vietnam Pro
+
+- Font Figtree của theme neutral không có bộ chữ tiếng Việt nên chữ có dấu rơi về font hệ thống. Đổi sang Be Vietnam Pro (SIL OFL): 12 file woff2 (latin, latin-ext, vietnamese × 400/500/600/700) tự host ở `frontend/public/fonts/`, `@font-face` ở cuối `index.css`, ghi đè `--font-family-body/heading` trong khối accent của theme neutral. Không thêm thư viện.
+
 ## 2026-11-29 — Logo MTDD
 
 - Đưa bộ logo từ `D:logomtdd-logo-set` vào giao diện: favicon, apple-touch-icon, manifest ở `frontend/public/`; chữ MTDD xanh (bản sáng/tối tự đổi theo chế độ) ở `frontend/src/assets/`, dùng qua `components/Logo.jsx` trên đầu menu bên, màn Đăng nhập và màn Đổi mật khẩu bắt buộc. `index.html` thêm các thẻ link icon. Đã deploy và thấy logo ở màn đăng nhập; menu bên chỉnh lại logo cao 48px, canh trái thẳng hàng với chữ.
