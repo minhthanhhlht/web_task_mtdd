@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-11-29 — Giảm độ bo góc của bảng
+
+- `DataTable.jsx` và thanh chọn của `TaskListView.jsx`: bo góc từ 28px (rounded-xl của Astryx) xuống 8px (`rounded-[8px]`).
+
 ## 2026-11-29 — Xóa nhiều task cùng lúc
 
 - Backend: `POST /api/tasks/delete` + `deleteTasks` (một transaction, kiểm tra quyền từng task trước khi xóa). Frontend: cột hộp chọn ở bảng danh sách (`useTableSelection`), thanh `TableSelectionToolbar` với nút "Xóa N task" có xác nhận; bỏ chọn khi đổi trang/lọc/sắp xếp; `DataTable` không coi bấm ô hộp chọn là bấm dòng. Thu hẹp cột Tên/Người giao/Cập nhật để vẫn vừa màn 1920px. Mục 6.3 PROJECT_SPEC.md.

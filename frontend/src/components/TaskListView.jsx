@@ -204,7 +204,7 @@ export default function TaskListView({ archived }) {
 
       <ErrorBox message={error} onRetry={load} />
       {selectionState.hasSelection && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-(--color-border) bg-(--color-background-muted) px-3 py-2">
+        <div className="flex flex-wrap items-center gap-3 rounded-[8px] border border-(--color-border) bg-(--color-background-muted) px-3 py-2">
           <Text weight="medium">Đã chọn {selectionState.selectedCount} task</Text>
           <Button label={`Xóa ${selectionState.selectedCount} task`} variant="destructive" size="sm" onClick={deleteSelected} />
           <Button label="Bỏ chọn" variant="ghost" size="sm" onClick={selectionState.clearSelection} />

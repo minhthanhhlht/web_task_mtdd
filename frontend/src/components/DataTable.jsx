@@ -18,7 +18,7 @@ export default function DataTable({ minWidth = 0, onRowClick, isLoading = false,
     if (item) onRowClick(item);
   };
   return (
-    <div className={`overflow-hidden rounded-xl border border-(--color-border) bg-(--color-background-surface) transition-opacity duration-200 ${isLoading ? 'opacity-60' : 'opacity-100'}`}>
+    <div className={`overflow-hidden rounded-[8px] border border-(--color-border) bg-(--color-background-surface) transition-opacity duration-200 ${isLoading ? 'opacity-60' : 'opacity-100'}`}>
       <div className={`overflow-x-auto px-4 ${onRowClick ? '[&_tbody_tr]:cursor-pointer' : ''}`} onClick={handleClick}>
         <div style={{ minWidth }}>
           <Table textOverflow="truncate" {...props} />
