@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-11-29 — Ô giờ có danh sách chọn
+
+- `TaskForm.jsx`: `DateTimeInput` thêm `timeOptionInterval={15}` nên ô giờ mở danh sách giờ mỗi 15 phút để bấm chọn (vẫn gõ tay được, ví dụ 16:22). Ghi vào RULES.md.
+
 ## 2026-11-29 — Cột Actual complete và luật màu Deadline
 
 - Danh sách task thêm cột "Actual complete" (`dev_hoan_thanh_thuc_te`, sắp xếp được, backend thêm khóa sort). Deadline không còn đỏ/cam nếu đã có Actual complete trong hoặc trước ngày deadline (so theo ngày); Actual complete xanh nếu đúng hạn, đỏ nếu muộn. Thu hẹp một số cột để vẫn vừa màn 1920px không cuộn ngang (`minWidth` 1585 admin / 1465 user thường).

@@ -26,6 +26,7 @@ function DateTimeField({ label, value, onChange, error, isRequired, hasClear }) 
       hourFormat="24h"
       weekStartsOn="mon"
       presentation="popover"
+      timeOptionInterval={15}
       isRequired={isRequired}
       hasClear={hasClear}
       status={error ? { type: 'error', message: error } : undefined}
