@@ -526,6 +526,12 @@ export const deleteTask = db.transaction((id) => {
   addHistory(id, 'task', null, null, null, 'Xóa task');
 });
 
+// Xóa mềm nhiều task cùng lúc trong một transaction (một task lỗi thì không xóa task nào)
+export const deleteTasks = db.transaction((ids) => {
+  ids.forEach((id) => deleteTask(id));
+  return ids.length;
+});
+
 // Khôi phục task đã xóa mềm (chỉ admin gọi)
 export const restoreTask = db.transaction((id) => {
   const task = db.prepare('SELECT * FROM tasks WHERE id = ? AND xoa_luc IS NOT NULL').get(id);

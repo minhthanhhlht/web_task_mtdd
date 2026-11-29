@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-11-29 — Xóa nhiều task cùng lúc
+
+- Backend: `POST /api/tasks/delete` + `deleteTasks` (một transaction, kiểm tra quyền từng task trước khi xóa). Frontend: cột hộp chọn ở bảng danh sách (`useTableSelection`), thanh `TableSelectionToolbar` với nút "Xóa N task" có xác nhận; bỏ chọn khi đổi trang/lọc/sắp xếp; `DataTable` không coi bấm ô hộp chọn là bấm dòng. Thu hẹp cột Tên/Người giao/Cập nhật để vẫn vừa màn 1920px. Mục 6.3 PROJECT_SPEC.md.
+
 ## 2026-11-29 — Chọn giờ (00-23) và phút (00-59) bằng danh sách riêng
 
 - Theo yêu cầu, thay `DateTimeInput` (chỉ có danh sách mỗi 15 phút) bằng `DateTimeField` tự ghép: `DateInput` + hai `Selector` Giờ (00-23) và Phút (00-59) trong `TaskForm.jsx`. Cập nhật RULES.md và mục 7.4 PROJECT_SPEC.md. Bản có danh sách 15 phút bên dưới đã bị thay.

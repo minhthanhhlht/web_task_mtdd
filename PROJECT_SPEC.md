@@ -354,6 +354,8 @@ Quy tắc: tên đăng nhập `/^[A-Za-z0-9._-]{3,50}$/` (lỗi: `Tên đăng nh
   - `cap_nhat` → `gio_cap_nhat_cuoi`
   - Không có `sort` → `ORDER BY id DESC`.
 
+**`POST /api/tasks/delete`** `{ ids: [...] }` — xóa mềm nhiều task cùng lúc (1–200 id nguyên dương, loại trùng; mỗi task phải thuộc quyền người gọi, kiểm tra hết trước khi xóa, có id không thấy/không có quyền → 404 và không xóa gì), một transaction, ghi nhật ký `Xóa task` cho từng task; trả `{ deleted: N }`. Giao diện: cột hộp chọn ở đầu bảng danh sách (Đang xử lý và Đã hoàn thành) có "chọn tất cả trên trang"; khi có dòng được chọn hiện thanh "Xóa N task" (nút `destructive`, `dialog.confirm` kiểu `danger`); đổi trang/lọc/sắp xếp thì bỏ chọn; bấm vào ô hộp chọn không mở chi tiết task.
+
 **`GET /api/checklists`** — cùng query/phân trang/phạm vi như `GET /api/tasks`; mỗi task thêm `checklist_items` (lấy một câu truy vấn cho cả trang).
 
 **`POST /api/tasks`** — bắt buộc `ma_task, ten, ngay_nhan, nguoi_giao` (5.1); trả **201** task + counts.

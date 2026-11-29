@@ -12,6 +12,8 @@ export default function DataTable({ minWidth = 0, onRowClick, isLoading = false,
     if (!onRowClick || event.target.closest(INTERACTIVE)) return;
     const row = event.target.closest('tbody tr');
     if (!row) return;
+    // Bấm vào ô chứa hộp chọn (vùng quanh checkbox) cũng không tính là bấm dòng
+    if (event.target.closest('td, th')?.querySelector('input[type="checkbox"]')) return;
     const item = props.data?.[[...row.parentElement.children].indexOf(row)];
     if (item) onRowClick(item);
   };

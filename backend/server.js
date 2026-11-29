@@ -145,6 +145,16 @@ app.put('/api/tasks/:id', handle((req, res) => {
   res.json(store.updateTask(id, getBody(req)));
 }));
 
+// Xóa mềm nhiều task: { ids: [...] } (1-200 id, mỗi task phải thuộc quyền người gọi, kiểm tra hết trước khi xóa)
+app.post('/api/tasks/delete', handle((req, res) => {
+  const { ids } = getBody(req);
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 200) throw bad('ids phải là danh sách 1 đến 200 task');
+  if (!ids.every((id) => Number.isSafeInteger(id) && id > 0)) throw bad('id không hợp lệ');
+  const unique = [...new Set(ids)];
+  unique.forEach((id) => assertTaskAccess(req, id));
+  res.json({ deleted: store.deleteTasks(unique) });
+}));
+
 app.delete('/api/tasks/:id', handle((req, res) => {
   const id = parseId(req.params.id);
   assertTaskAccess(req, id);

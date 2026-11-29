@@ -9,14 +9,15 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Link } from '@astryxdesign/core/Link';
 import { Selector } from '@astryxdesign/core/Selector';
-import { pixel, proportional, useTableSortable } from '@astryxdesign/core/Table';
+import { pixel, proportional, TableSelectionToolbar, useTableSelection, useTableSelectionState, useTableSortable } from '@astryxdesign/core/Table';
 import DataTable from './DataTable.jsx';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { listTasks, saveEod } from '../api.js';
+import { deleteTasks, listTasks, saveEod } from '../api.js';
 import { getReportStatus, REPORT_LEVEL_VARIANT } from '../reportStatus.js';
 import usePageSize from '../usePageSize.js';
 import useReportSummary, { notifyReportChanged } from '../useReportSummary.js';
 import { useAuth } from './AuthContext.jsx';
+import { useDialog } from './DialogContext.jsx';
 import Pagination from './Pagination.jsx';
 import ProgressBar from './ProgressBar.jsx';
 import PwireLink from './PwireLink.jsx';
@@ -50,6 +51,7 @@ function deadlineTone(deadline, actualDone) {
 export default function TaskListView({ archived }) {
   const navigate = useNavigate();
   const toast = useToast();
+  const dialog = useDialog();
   const { user } = useAuth();
   const { activeStatuses } = useStatuses();
   const report = useReportSummary();
@@ -64,6 +66,7 @@ export default function TaskListView({ archived }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [selectedKeys, setSelectedKeys] = useState(() => new Set()); // id các task đang được tick để xóa nhiều
   const isAdmin = user.vai_tro === 'admin';
 
   // Chờ 300 ms sau khi gõ mới tìm, và quay về trang 1
@@ -91,6 +94,32 @@ export default function TaskListView({ archived }) {
     },
   });
 
+  // Hộp chọn từng dòng; đổi trang/bộ lọc/sắp xếp thì bỏ chọn để không xóa nhầm task đang không nhìn thấy
+  const { selectionConfig, selectionState } = useTableSelectionState({ data: data.items, idKey: (task) => String(task.id), selectedKeys, setSelectedKeys });
+  const selectionPlugin = useTableSelection({ ...selectionConfig, getRowLabel: (task) => task.ma_task });
+  useEffect(() => { setSelectedKeys(new Set()); }, [status, q, page, limit, archived, notUpdated, sort]);
+
+  // Xóa các task đang chọn (xóa mềm, chuyển vào Task đã xóa) sau khi xác nhận
+  const deleteSelected = async () => {
+    const ids = [...selectedKeys].map(Number);
+    const ok = await dialog.confirm({
+      title: `Xóa ${ids.length} task`,
+      message: `Xóa ${ids.length} task đã chọn? Các task được chuyển vào mục Task đã xóa, chỉ quản trị viên khôi phục hoặc xóa vĩnh viễn được.`,
+      confirmLabel: 'Xóa',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      const result = await deleteTasks(ids);
+      toast.success(`Đã xóa ${result.deleted} task`);
+      setSelectedKeys(new Set());
+      setReloadKey((k) => k + 1);
+      notifyReportChanged();
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
   // "Không đổi": xác nhận không có gì thay đổi, không gửi ghi chú
   const confirmUnchanged = useCallback(async (task) => {
     try {
@@ -106,9 +135,9 @@ export default function TaskListView({ archived }) {
   const columns = useMemo(() => [
     ...(isAdmin ? [{ key: 'chu_so_huu', header: 'PIC', width: pixel(120), sortable: true, renderCell: (t) => (t.chu_so_huu ? <UserChip name={t.chu_so_huu} /> : '—') }] : []),
     { key: 'ma_task', header: 'Số Pwire', width: pixel(165), sortable: true, renderCell: (t) => <span className="whitespace-nowrap"><Link href={`/tasks/${t.id}`}>{t.ma_task}</Link></span> },
-    { key: 'ten', header: 'Tên', width: proportional(1, { minWidth: 120 }), sortable: true, renderCell: (t) => <span className="block truncate" title={t.ten}>{t.ten}</span> },
+    { key: 'ten', header: 'Tên', width: proportional(1, { minWidth: 100 }), sortable: true, renderCell: (t) => <span className="block truncate" title={t.ten}>{t.ten}</span> },
     { key: 'link_test_case', header: 'Link Pwire', align: 'center', width: pixel(100), sortable: true, renderCell: (t) => <PwireLink url={t.link_test_case} compact /> },
-    { key: 'nguoi_giao', header: 'Người giao', width: pixel(120), sortable: true, renderCell: (t) => <span className="block truncate" title={t.nguoi_giao}>{t.nguoi_giao}</span> },
+    { key: 'nguoi_giao', header: 'Người giao', width: pixel(110), sortable: true, renderCell: (t) => <span className="block truncate" title={t.nguoi_giao}>{t.nguoi_giao}</span> },
     {
       key: 'deadline', header: 'Deadline', width: pixel(150), sortable: true,
       renderCell: (t) => <span className={`whitespace-nowrap tabular-nums ${archived ? '' : deadlineTone(t.deadline, t.dev_hoan_thanh_thuc_te)}`} title={t.deadline ?? undefined}>{t.deadline ? shortDateTime(t.deadline).slice(0, 16) : '—'}</span>,
@@ -130,7 +159,7 @@ export default function TaskListView({ archived }) {
       renderCell: (t) => <span className={`tabular-nums ${t.checklist_tong > 0 && t.checklist_da_xong === t.checklist_tong ? 'font-medium text-(--color-text-success)' : ''}`}>{t.checklist_da_xong}/{t.checklist_tong}</span>,
     },
     ...(archived ? [] : [{
-      key: 'cap_nhat', header: 'Cập nhật', width: pixel(240), sortable: true,
+      key: 'cap_nhat', header: 'Cập nhật', width: pixel(230), sortable: true,
       renderCell: (t) => {
         const rs = getReportStatus(t, report.now);
         return (
@@ -173,8 +202,14 @@ export default function TaskListView({ archived }) {
       )}
 
       <ErrorBox message={error} onRetry={load} />
+      {selectionState.hasSelection && (
+        <TableSelectionToolbar
+          selection={selectionState}
+          startContent={<Button label={`Xóa ${selectionState.selectedCount} task`} variant="destructive" onClick={deleteSelected} />}
+        />
+      )}
       <DataTable
-        minWidth={isAdmin ? 1585 : 1465}
+        minWidth={isAdmin ? 1590 : 1470}
         isLoading={loading}
         onRowClick={(task) => navigate(`/tasks/${task.id}`)}
         data={data.items}
@@ -182,7 +217,7 @@ export default function TaskListView({ archived }) {
         idKey="id"
         density="compact"
         hasHover
-        plugins={{ sort: sortPlugin }}
+        plugins={{ sort: sortPlugin, selection: selectionPlugin }}
         emptyState={loading ? false : <EmptyState title="Không có task nào." isCompact />}
       />
       {loading && data.items.length === 0 && <Loading />}
