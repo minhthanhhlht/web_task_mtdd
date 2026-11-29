@@ -98,8 +98,6 @@ CREATE TABLE IF NOT EXISTS users (
   mat_khau TEXT NOT NULL,                       -- 'scrypt$<muối hex>$<băm hex>'
   vai_tro TEXT NOT NULL DEFAULT 'user' CHECK (vai_tro IN ('admin','user')),
   bat_buoc_doi_mat_khau INTEGER NOT NULL DEFAULT 0 CHECK (bat_buoc_doi_mat_khau IN (0,1)),  -- 1 = phải đổi mật khẩu trước khi dùng
-  telegram_bao_task_moi INTEGER NOT NULL DEFAULT 0 CHECK (telegram_bao_task_moi IN (0,1)),  -- 1 = báo Telegram cho chính mình mỗi khi tạo task (admin bật)
-  telegram_chat_id TEXT,                        -- chat Telegram đã liên kết để nhận thông báo; NULL = chưa liên kết
   tao_luc TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
 
@@ -111,12 +109,6 @@ CREATE TABLE IF NOT EXISTS sessions (
   ghi_nho INTEGER NOT NULL DEFAULT 0 CHECK (ghi_nho IN (0,1)),
   tao_luc TEXT NOT NULL DEFAULT (datetime('now','localtime')),
   het_han TEXT NOT NULL
-);
-
--- Nhật ký thông báo Telegram đã gửi (khóa = loại:ngày:tài khoản) để không gửi lặp khi server khởi động lại
-CREATE TABLE IF NOT EXISTS thong_bao_da_gui (
-  khoa TEXT PRIMARY KEY,
-  gui_luc TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_tasks_trang_thai ON tasks(trang_thai);

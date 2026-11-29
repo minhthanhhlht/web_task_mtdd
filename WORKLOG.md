@@ -2,7 +2,11 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
-## 2026-11-29 — Thông báo Telegram
+## 2026-11-29 — Gỡ toàn bộ thông báo Telegram
+
+- Theo yêu cầu, gỡ hết: `backend/telegram.js`, các route `/api/telegram*` và chỗ gọi thông báo trong `server.js`, luật admin trong `auth.js`, `TelegramLink.jsx`, hàm trong `api.js`, khối ở trang Tài khoản, mục 6.11 và cột/bảng trong `PROJECT_SPEC.md`, `schema.sql`. `db.js` có migration xóa cột `users.telegram_chat_id`, `users.telegram_bao_task_moi` và bảng `thong_bao_da_gui` nếu DB đã deploy còn. Biến môi trường `TELEGRAM_BOT_TOKEN` đã xóa khỏi Coolify. Mục bên dưới giữ lại làm lịch sử.
+
+## 2026-11-29 — (đã gỡ) Thông báo Telegram
 
 - Backend: `telegram.js` (liên kết bằng `/start <mã>` qua long polling, nhắc cập nhật tiến độ 16:30, nhắc deadline 08:30 thứ 2–6, báo khi được chuyển PIC), cột `users.telegram_chat_id`, bảng `thong_bao_da_gui`, API `/api/telegram*`. Frontend: `TelegramLink.jsx` trong trang Tài khoản. Token bot chỉ ở biến môi trường `TELEGRAM_BOT_TOKEN` trên Coolify. Mục 6.11 của `PROJECT_SPEC.md`.
 - Bổ sung báo tức thời: task mới (admin khác + ô tùy chọn xác nhận cho chính admin), đổi trạng thái, vấn đề QnA mới (PIC + admin, trừ người thao tác). Thử bằng fetch giả 8 tình huống đạt.

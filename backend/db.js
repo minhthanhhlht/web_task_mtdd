@@ -103,8 +103,13 @@ addColumnIfMissing('tasks', 'nguoi_tao_id', 'INTEGER REFERENCES users(id) ON DEL
 addColumnIfMissing('users', 'vai_tro', "TEXT NOT NULL DEFAULT 'user'");
 addColumnIfMissing('users', 'bat_buoc_doi_mat_khau', 'INTEGER NOT NULL DEFAULT 0');
 addColumnIfMissing('task_history', 'nguoi_thay_doi', 'TEXT');
-addColumnIfMissing('users', 'telegram_chat_id', 'TEXT');
-addColumnIfMissing('users', 'telegram_bao_task_moi', 'INTEGER NOT NULL DEFAULT 0');
+// Dọn dấu vết tính năng Telegram đã gỡ (DB đã deploy có thể còn các cột/bảng này)
+for (const column of ['telegram_chat_id', 'telegram_bao_task_moi']) {
+  if (db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === column)) {
+    try { db.exec(`ALTER TABLE users DROP COLUMN ${column}`); } catch { /* không xóa được thì để nguyên, không ảnh hưởng */ }
+  }
+}
+db.exec('DROP TABLE IF EXISTS thong_bao_da_gui');
 addColumnIfMissing('tasks', 'xoa_luc', 'TEXT');
 addColumnIfMissing('tasks', 'nguoi_xoa', 'TEXT');
 // DB cũ chưa có admin nào: tài khoản id nhỏ nhất thành admin

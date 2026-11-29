@@ -225,7 +225,6 @@ CREATE TABLE IF NOT EXISTS users (
   mat_khau TEXT NOT NULL,                       -- 'scrypt$<muối hex>$<băm hex>'
   vai_tro TEXT NOT NULL DEFAULT 'user' CHECK (vai_tro IN ('admin','user')),
   bat_buoc_doi_mat_khau INTEGER NOT NULL DEFAULT 0 CHECK (bat_buoc_doi_mat_khau IN (0,1)),  -- 1 = phải đổi mật khẩu trước khi dùng
-  telegram_chat_id TEXT,                        -- chat Telegram đã liên kết để nhận thông báo; NULL = chưa liên kết
   tao_luc TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
 
@@ -236,12 +235,6 @@ CREATE TABLE IF NOT EXISTS sessions (
   ghi_nho INTEGER NOT NULL DEFAULT 0 CHECK (ghi_nho IN (0,1)),
   tao_luc TEXT NOT NULL DEFAULT (datetime('now','localtime')),
   het_han TEXT NOT NULL
-);
-
--- Nhật ký thông báo Telegram đã gửi (khóa = loại:ngày:tài khoản) để không gửi lặp khi server khởi động lại
-CREATE TABLE IF NOT EXISTS thong_bao_da_gui (
-  khoa TEXT PRIMARY KEY,
-  gui_luc TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_tasks_trang_thai ON tasks(trang_thai);
@@ -417,14 +410,6 @@ Logic ở `backend/backups.js` (dùng chung với lệnh `backup.js`). Thư mụ
 - `GET /api/backups/:ten` → tải file (`Content-Disposition: attachment`).
 - `DELETE /api/backups/:ten` → 204.
 
-### 6.11 Thông báo Telegram (`backend/telegram.js`)
-
-Bật khi có biến môi trường `TELEGRAM_BOT_TOKEN` (token bot lấy từ @BotFather; **chỉ để ở biến môi trường của Coolify, không ghi vào repo/tài liệu**). Không có token thì tính năng tắt, giao diện báo "chưa cấu hình". Chỉ dùng `fetch` của Node, không thêm thư viện. Mỗi tài khoản tự liên kết chat Telegram của mình (`users.telegram_chat_id`).
-- API (mọi tài khoản đăng nhập, chỉ tác động tài khoản của chính mình): `GET /api/telegram` → `{ configured, bot_username, linked }`; `POST /api/telegram/link` → 201 `{ code, bot_username, link }` (mã 10 chữ hex hoa, sống 10 phút, giữ trong bộ nhớ; 400 nếu chưa cấu hình); `POST /api/telegram/test` (gửi tin thử, 400 nếu chưa liên kết); `DELETE /api/telegram/link` → 204.
-- Liên kết: người dùng bấm liên kết `https://t.me/<bot>?start=<mã>` (hoặc gửi `/start <mã>`) cho bot; server nhận bằng long polling `getUpdates` (chỉ chat riêng), gán chat cho tài khoản (một chat chỉ gắn một tài khoản) và trả lời xác nhận; mã sai/hết hạn thì bot trả hướng dẫn.
-- Tin tự động (kiểm tra mỗi phút, giờ local của server, chỉ thứ Hai đến thứ Sáu, mỗi loại tối đa một lần/ngày/tài khoản nhờ bảng `thong_bao_da_gui`): **16:30–18:00** nhắc các task chưa hoàn thành của PIC chưa có `progress_log` hôm nay; **08:30–12:00** nhắc task chưa hoàn thành có Deadline là hôm nay hoặc đã qua. Tối đa 15 dòng mỗi tin; không gửi nếu danh sách rỗng. Ngoài ra báo ngay: PIC mới khi admin chuyển PIC; **task mới tạo** (cho các admin khác người tạo; riêng người tạo nhận tin xác nhận nếu bật ô "Báo cho tôi khi tôi tạo task" — chỉ admin thấy, cột `users.telegram_bao_task_moi`, `PUT /api/telegram/settings` `{ bao_task_moi }` thuộc `ADMIN_ONLY_RULES`); **đổi trạng thái task** (`PUT /api/tasks/:id` và `POST /api/eod`, chỉ khi trạng thái thật sự đổi) và **vấn đề QnA mới** (loại Process không báo) — gửi cho PIC và mọi admin đã liên kết, trừ chính người thao tác. Nội dung tin là HTML đã thoát ký tự. Lỗi gửi không làm hỏng API chính và không ghi token ra log.
-- Giao diện: trang Tài khoản có khối "Thông báo Telegram" (`TelegramLink.jsx`): nhãn Đã liên kết/Chưa liên kết, nút Liên kết (hiện liên kết + mã, tự kiểm tra mỗi 3 giây), Gửi tin thử, Hủy liên kết (`dialog.confirm`).
-
 ### 6.7 Nhật ký thay đổi (`task_history`)
 
 Ghi **trong cùng transaction** với thay đổi; chỉ ghi khi giá trị thực sự đổi. Mỗi dòng ghi thêm **người thay đổi** = tên đăng nhập của người gọi API (middleware đặt `AsyncLocalStorage` sau `enforceRoles`, `addHistory` và các câu `INSERT … SELECT` đổi tên trạng thái/Dev đọc từ đó); lệnh chạy tay (seed, backup) thì `NULL`. Là bản chụp lúc ghi, đổi hay xóa tài khoản sau đó không đổi dòng cũ. `ALTER TABLE` thêm cột cho DB cũ (dòng cũ `NULL`, giao diện hiện `—`). `loai`: `task` (thông tin), `tien_do`, `checklist`, `van_de`.
@@ -571,7 +556,7 @@ Giao diện dùng **Astryx** (design system React của Meta, MIT, https://astry
 - **`backup.js`**: `db.backup('backups/tasks_<YYYY-MM-DD_HHmm>.db')` (API backup của better-sqlite3), mỗi lần chạy một file (có giờ phút nên chạy nhiều lần trong ngày không ghi đè nhau); thư mục `backups/` nằm cạnh file database (Docker: `/data/backups`). Chạy tự động trên Coolify bằng Scheduled Tasks, ví dụ `30 12,17 * * *` với lệnh `sh -c "node backup.js && find /data/backups -name 'tasks_*.db' -mtime +14 -delete"` (giữ 14 ngày).
 - **`create-user.js`** (`npm run create-user -- <tên> [--admin|--user]`): hỏi mật khẩu ở cửa sổ lệnh (không hiện), tạo tài khoản mới (không cờ: tài khoản đầu tiên là admin, sau đó là user) hoặc hỏi có đặt lại mật khẩu không nếu tên đã có (kèm cờ thì đổi cả vai trò); tài khoản tạo mới hoặc đặt lại mật khẩu đều bị đặt `bat_buoc_doi_mat_khau = 1`; đọc stdin bằng một `readline` duy nhất có hàng đợi để không mất dòng khi nhập qua ống.
 - **Admin mặc định:** lần chạy đầu tiên (DB chưa có tài khoản) server tạo `admin` / `admin@123` từ `backend/.env`. Lần đăng nhập đầu hệ thống **ép đổi mật khẩu** (cờ `bat_buoc_doi_mat_khau`) trước khi vào được ứng dụng. README ghi rõ điều này. Mật khẩu mặc định yếu và server mở trên mạng nội bộ, nên không được để nguyên khi cho người khác dùng.
-- **Docker/Coolify:** `Dockerfile` ở gốc (build giao diện, cài backend, chạy `node server.js` cổng 6021, người dùng `node`). Biến môi trường: `DB_PATH` (mặc định `backend/tasks.db`; trong image `/data/tasks.db`, `/data` là volume lưu bền; `backup.js` ghi `backups/` cạnh file này), `TELEGRAM_BOT_TOKEN` (bật thông báo Telegram, xem 6.11), `TRUST_PROXY` (số bước proxy hoặc `true`; bật thì `req.ip` là IP khách thật cho bộ giới hạn đăng nhập và `req.secure` đúng nên cookie phiên có `Secure`), `SEED_FILE` (đường dẫn `seed-data.json`), `ADMIN_USERNAME`/`ADMIN_PASSWORD` (lấy từ môi trường, ưu tiên hơn `.env`). `.dockerignore` loại `.env`, `seed-data.json`, `tasks.db*` khỏi image. Healthcheck `GET /api/auth/me`. Image đặt `TZ=Asia/Ho_Chi_Minh` và cài `tzdata` (nếu chạy UTC thì mọi mốc giờ lưu lệch 7 tiếng và "hôm nay" lệch ngày so với giờ Việt Nam). `DB_PATH` phải là biến môi trường thật (không đọc từ `.env`).
+- **Docker/Coolify:** `Dockerfile` ở gốc (build giao diện, cài backend, chạy `node server.js` cổng 6021, người dùng `node`). Biến môi trường: `DB_PATH` (mặc định `backend/tasks.db`; trong image `/data/tasks.db`, `/data` là volume lưu bền; `backup.js` ghi `backups/` cạnh file này), `TRUST_PROXY` (số bước proxy hoặc `true`; bật thì `req.ip` là IP khách thật cho bộ giới hạn đăng nhập và `req.secure` đúng nên cookie phiên có `Secure`), `SEED_FILE` (đường dẫn `seed-data.json`), `ADMIN_USERNAME`/`ADMIN_PASSWORD` (lấy từ môi trường, ưu tiên hơn `.env`). `.dockerignore` loại `.env`, `seed-data.json`, `tasks.db*` khỏi image. Healthcheck `GET /api/auth/me`. Image đặt `TZ=Asia/Ho_Chi_Minh` và cài `tzdata` (nếu chạy UTC thì mọi mốc giờ lưu lệch 7 tiếng và "hôm nay" lệch ngày so với giờ Việt Nam). `DB_PATH` phải là biến môi trường thật (không đọc từ `.env`).
 - **Truy cập từ máy khác:** `http://<IP>:6021`; mở cổng Windows: `netsh advfirewall firewall add rule name="Task Tracker 6021" dir=in action=allow protocol=TCP localport=6021 profile=private` (Administrator). HTTP không mã hóa → chỉ dùng mạng nội bộ tin cậy, không mở ra internet.
 - Sao lưu: copy `tasks.db` đặt tên theo ngày hoặc `npm run backup`. Không sửa trực tiếp dữ liệu trong `tasks.db` để "làm cho chạy".
 - Sau **mỗi lần chỉnh sửa** ghi một phiên vào `WORKLOG.md` (mới nhất ở trên: ngày giờ `YYYY-MM-DD HH:mm`, việc đã làm, file đổi, kết quả chạy thử, tồn đọng, việc tiếp theo) và cập nhật `README.md` nếu thông tin dự án đổi. Không ghi dữ liệu task thật vào hai file này.

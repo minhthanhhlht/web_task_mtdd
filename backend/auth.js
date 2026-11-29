@@ -153,7 +153,6 @@ const ADMIN_ONLY_RULES = [
   [WRITE, /^\/data-items(\/|$)/],
   [['PUT'], /^\/checklist-templates$/],
   [['POST'], /^\/checklist-templates\/apply$/],
-  [['PUT'], /^\/telegram\/settings$/],
   [null, /^\/users(\/|$)/],
 ];
 

@@ -13,7 +13,6 @@ import { changePassword, createUser, deleteUser, listUsers, updateUser } from '.
 import { useAuth } from '../components/AuthContext.jsx';
 import { useDialog } from '../components/DialogContext.jsx';
 import PasswordField from '../components/PasswordField.jsx';
-import TelegramLink from '../components/TelegramLink.jsx';
 import RowMenu from '../components/RowMenu.jsx';
 import { ErrorBox } from '../components/StateMessage.jsx';
 import { useToast } from '../components/Toast.jsx';
@@ -158,7 +157,6 @@ export default function Accounts() {
     <div className="flex flex-col gap-4">
       <Heading level={1}>Tài khoản</Heading>
       <ChangeOwnPassword />
-      <TelegramLink />
       {user.vai_tro === 'admin' && <ManageUsers />}
     </div>
   );
