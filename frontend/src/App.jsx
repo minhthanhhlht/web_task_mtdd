@@ -56,7 +56,7 @@ export default function App() {
   const sideNav = (
     <SideNav
       aria-label="Menu chính"
-      header={<div className="flex flex-col gap-1 px-5 pb-1 pt-4"><Logo height={26} /><SideNavHeading heading="Quản lý task" /></div>}
+      header={<div className="flex flex-col items-start gap-0 px-3 pb-1 pt-3"><div className="-ml-3"><Logo height={48} /></div><SideNavHeading heading="Quản lý task" /></div>}
       footer={(
         <div className="flex flex-col gap-2 p-2">
           <SideNavItem label="Xuất CSV" icon={<Icon icon={Download} />} onClick={() => window.location.assign(EXPORT_URL)} />
