@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-11-29 — Làm đẹp màn Đổi mật khẩu bắt buộc, đổi câu giới thiệu
+
+- `AuthLayout.jsx`: câu ở panel trái đổi thành "Quản lý task gọn gàng cho cá nhân"; thêm prop `icon` (ô icon màu nhạt phía trên tiêu đề). `ForceChangePassword.jsx`: icon chìa khóa, dòng "Tài khoản: <tên>", ba điều kiện mật khẩu có dấu tick xanh ngay khi gõ (tối thiểu 8 ký tự, khác mật khẩu hiện tại, nhập lại khớp). Đã xem thử trên bản chạy máy cục bộ.
+
 ## 2026-11-29 — Làm đẹp trang đăng nhập
 
 - Thêm `components/AuthLayout.jsx` dùng chung cho Đăng nhập và Đổi mật khẩu bắt buộc: màn lớn chia hai cột (trái: panel màu chính với logo trắng, câu giới thiệu và 3 điểm nổi bật, vòng tròn trang trí; phải: form trên nền trắng, tiêu đề + lời chào, ô nhập và nút cỡ lớn); màn nhỏ chỉ có form với logo ở trên. Chỉ dùng token Astryx. Thêm `assets/mtdd-wordmark-mono-white.svg`. Đã xem thử trên bản chạy máy cục bộ (máy tính và điện thoại).

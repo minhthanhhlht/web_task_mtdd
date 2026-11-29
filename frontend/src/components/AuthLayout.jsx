@@ -14,7 +14,7 @@ const FEATURES = [
   { icon: ShieldCheck, text: 'Phân quyền rõ ràng cho quản trị viên và thành viên' },
 ];
 
-export default function AuthLayout({ title, subtitle, children }) {
+export default function AuthLayout({ title, subtitle, icon, children }) {
   return (
     <div className="grid min-h-screen bg-(--color-background-body) lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       {/* Panel thương hiệu (ẩn trên màn nhỏ) */}
@@ -23,7 +23,7 @@ export default function AuthLayout({ title, subtitle, children }) {
         <span aria-hidden className="absolute -bottom-40 -left-24 size-[28rem] rounded-full bg-[color-mix(in_srgb,var(--color-on-accent)_8%,transparent)]" />
         <img src={whiteLogo} alt="MTDD" className="relative -ml-6 h-24 w-auto self-start" />
         <div className="relative my-auto flex flex-col gap-6">
-          <h2 className="text-4xl font-semibold leading-tight text-(--color-on-accent)">Quản lý task gọn gàng cho cả nhóm</h2>
+          <h2 className="text-4xl font-semibold leading-tight text-(--color-on-accent)">Quản lý task gọn gàng cho cá nhân</h2>
           <ul className="flex flex-col gap-4">
             {FEATURES.map(({ icon, text }) => (
               <li key={text} className="flex items-center gap-3">
@@ -39,7 +39,8 @@ export default function AuthLayout({ title, subtitle, children }) {
       <main className="flex items-center justify-center bg-(--color-background-surface) p-6">
         <div className="flex w-full max-w-sm flex-col gap-6">
           <div className="lg:hidden"><Logo height={44} /></div>
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-2">
+            {icon && <span className="flex size-12 items-center justify-center rounded-[14px] bg-[color-mix(in_srgb,var(--color-accent)_12%,transparent)] text-(--color-accent)"><Icon icon={icon} size="lg" /></span>}
             <Heading level={1}>{title}</Heading>
             {subtitle && <Text color="secondary">{subtitle}</Text>}
           </div>
