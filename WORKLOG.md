@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-11-29 — Bỏ màu nền tự điền của trình duyệt
+
+- `index.css`: khối `input:-webkit-autofill` hoãn đổi màu nền (transition 600000s) và giữ màu chữ theo token, để ô tên đăng nhập/mật khẩu đã lưu không bị tô vàng/xanh. Chưa thử được hiệu ứng tự điền thật trên trình duyệt của tôi (không có mật khẩu đã lưu).
+
 ## 2026-11-29 — Giảm độ bo góc của bảng
 
 - `DataTable.jsx` và thanh chọn của `TaskListView.jsx`: bo góc từ 28px (rounded-xl của Astryx) xuống 8px (`rounded-[8px]`).
