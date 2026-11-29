@@ -130,7 +130,7 @@ export default function TaskListView({ archived }) {
       renderCell: (t) => <span className={`tabular-nums ${t.checklist_tong > 0 && t.checklist_da_xong === t.checklist_tong ? 'font-medium text-(--color-text-success)' : ''}`}>{t.checklist_da_xong}/{t.checklist_tong}</span>,
     },
     ...(archived ? [] : [{
-      key: 'cap_nhat', header: 'Cập nhật', width: pixel(250), sortable: true,
+      key: 'cap_nhat', header: 'Cập nhật', width: pixel(240), sortable: true,
       renderCell: (t) => {
         const rs = getReportStatus(t, report.now);
         return (
@@ -174,7 +174,7 @@ export default function TaskListView({ archived }) {
 
       <ErrorBox message={error} onRetry={load} />
       <DataTable
-        minWidth={isAdmin ? 1595 : 1475}
+        minWidth={isAdmin ? 1585 : 1465}
         isLoading={loading}
         onRowClick={(task) => navigate(`/tasks/${task.id}`)}
         data={data.items}

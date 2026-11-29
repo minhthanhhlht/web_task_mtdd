@@ -4,7 +4,7 @@ Nhật ký phát triển (mới nhất ở trên).
 
 ## 2026-11-29 — Cột Actual complete và luật màu Deadline
 
-- Danh sách task thêm cột "Actual complete" (`dev_hoan_thanh_thuc_te`, sắp xếp được, backend thêm khóa sort). Deadline không còn đỏ/cam nếu đã có Actual complete trong hoặc trước ngày deadline (so theo ngày); Actual complete xanh nếu đúng hạn, đỏ nếu muộn. Thu hẹp một số cột để vẫn vừa màn 1920px không cuộn ngang (`minWidth` 1595 admin / 1475 user thường).
+- Danh sách task thêm cột "Actual complete" (`dev_hoan_thanh_thuc_te`, sắp xếp được, backend thêm khóa sort). Deadline không còn đỏ/cam nếu đã có Actual complete trong hoặc trước ngày deadline (so theo ngày); Actual complete xanh nếu đúng hạn, đỏ nếu muộn. Thu hẹp một số cột để vẫn vừa màn 1920px không cuộn ngang (`minWidth` 1585 admin / 1465 user thường).
 
 ## 2026-11-29 — Gạch ngang mục checklist đã tick
 
