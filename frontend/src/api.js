@@ -92,3 +92,9 @@ export const listBackups = () => request('GET', '/api/backups');
 export const createBackup = () => request('POST', '/api/backups');
 export const deleteBackup = (name) => request('DELETE', `/api/backups/${encodeURIComponent(name)}`);
 export const backupDownloadUrl = (name) => `/api/backups/${encodeURIComponent(name)}`;
+
+// Thông báo Telegram của chính tài khoản đang đăng nhập: trạng thái, tạo mã liên kết, gửi thử, hủy liên kết
+export const getTelegramStatus = () => request('GET', '/api/telegram');
+export const createTelegramLink = () => request('POST', '/api/telegram/link');
+export const testTelegram = () => request('POST', '/api/telegram/test');
+export const unlinkTelegram = () => request('DELETE', '/api/telegram/link');

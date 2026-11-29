@@ -103,6 +103,7 @@ addColumnIfMissing('tasks', 'nguoi_tao_id', 'INTEGER REFERENCES users(id) ON DEL
 addColumnIfMissing('users', 'vai_tro', "TEXT NOT NULL DEFAULT 'user'");
 addColumnIfMissing('users', 'bat_buoc_doi_mat_khau', 'INTEGER NOT NULL DEFAULT 0');
 addColumnIfMissing('task_history', 'nguoi_thay_doi', 'TEXT');
+addColumnIfMissing('users', 'telegram_chat_id', 'TEXT');
 addColumnIfMissing('tasks', 'xoa_luc', 'TEXT');
 addColumnIfMissing('tasks', 'nguoi_xoa', 'TEXT');
 // DB cũ chưa có admin nào: tài khoản id nhỏ nhất thành admin

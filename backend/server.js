@@ -11,6 +11,7 @@ import {
 import { backupPath, createBackup, deleteBackup, listBackups } from './backups.js';
 import { noteToPlainText } from './noteHtml.js';
 import { seedDevIfEmpty } from './seed.js';
+import * as telegram from './telegram.js';
 
 const PORT = 6021;
 const HOST = '0.0.0.0';
@@ -128,7 +129,9 @@ app.get('/api/tasks/:id/history', handle((req, res) => {
 
 app.put('/api/tasks/:id/owner', handle((req, res) => {
   const id = parseId(req.params.id);
-  res.json(store.transferTask(id, getBody(req).user_id));
+  const task = store.transferTask(id, getBody(req).user_id);
+  telegram.notifyAssigned(id, getBody(req).user_id).catch(() => {}); // báo PIC mới qua Telegram, lỗi không ảnh hưởng kết quả
+  res.json(task);
 }));
 
 app.put('/api/tasks/:id/checklist', handle((req, res) => {
@@ -293,6 +296,26 @@ app.get('/api/export', handle((req, res) => {
   res.send(`﻿${lines.join('\r\n')}\r\n`);
 }));
 
+// ===== Thông báo Telegram (mỗi tài khoản tự liên kết bot của mình) =====
+
+app.get('/api/telegram', handle((req, res) => res.json(telegram.getLinkStatus(req.user.id))));
+
+app.post('/api/telegram/link', handle((req, res) => {
+  if (!telegram.isConfigured()) throw bad('Chưa cấu hình bot Telegram trên máy chủ');
+  res.status(201).json(telegram.createLinkCode(req.user.id));
+}));
+
+app.post('/api/telegram/test', handle(async (req, res) => {
+  const ok = await telegram.sendTest(req.user.id);
+  if (!ok) throw bad('Chưa liên kết Telegram hoặc không gửi được tin');
+  res.json({ ok: true });
+}));
+
+app.delete('/api/telegram/link', handle((req, res) => {
+  telegram.unlink(req.user.id);
+  res.status(204).end();
+}));
+
 // API không khớp
 app.use('/api', (req, res) => res.status(404).json({ error: 'Không tìm thấy API' }));
 
@@ -323,4 +346,5 @@ app.use((error, req, res, next) => {
 
 app.listen(PORT, HOST, () => {
   console.log(`Server dang chay tai http://127.0.0.1:${PORT}`);
+  telegram.startTelegram(); // bật bot Telegram nếu có TELEGRAM_BOT_TOKEN
 });
