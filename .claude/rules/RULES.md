@@ -34,7 +34,7 @@
 - Chế độ sáng/tối: chỉ đổi qua `ThemeModeProvider`/`useThemeMode`; mọi màu phải là token Astryx (không màu thô) để dark mode đúng.
 - Danh sách task: lọc/tìm/sắp xếp/đổi trang đều gọi API; đổi bộ lọc thì quay về trang 1.
 - Bảng dùng `DataTable` (bọc `Table` của Astryx, cuộn ngang trên màn hẹp). Sắp xếp phía backend qua `useTableSortable`.
-- Ô ngày giờ dùng `DateTimeInput` của Astryx (`hourFormat="24h"`, `weekStartsOn="mon"`, `presentation="popover"`, `timeOptionInterval={15}` để ô giờ có danh sách chọn mỗi 15 phút, vẫn gõ tay được). Giá trị vào/ra dạng `YYYY-MM-DDTHH:mm`; khi gửi API đổi `T` thành khoảng trắng.
+- Ô ngày giờ (`DateTimeField` trong `TaskForm.jsx`) gồm `DateInput` của Astryx (`weekStartsOn="mon"`, `presentation="popover"`) cộng hai `Selector` chọn giờ (00-23) và phút (00-59), nên chọn được từng phút mà không cần gõ. Giá trị vào/ra dạng `YYYY-MM-DDTHH:mm`; khi gửi API đổi `T` thành khoảng trắng.
 - Ghi chú dùng `RichNoteEditor` (tự viết); dán/kéo ảnh phải thu nhỏ (cạnh dài ≤ 1600px) trước khi lưu.
 - Nhãn "Cập nhật" theo `getReportStatus`: vàng (lưu trước 16:30), xanh (từ 16:30), đỏ (chưa cập nhật). **Chỉ nhãn có màu, không tô nền dòng/ô.**
 - Nút "Không đổi" và `POST /api/eod` **không gửi `ghi_chu`**; ghi chú chỉ gửi khi người dùng thực sự sửa ô ghi chú (cờ `noteEdited`). Ghi chú HTML/ảnh chỉ sửa ở trang chi tiết.

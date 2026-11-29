@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
-import { DateTimeInput } from '@astryxdesign/core/DateTimeInput';
+import { DateInput } from '@astryxdesign/core/DateInput';
 import { Link } from '@astryxdesign/core/Link';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { Selector } from '@astryxdesign/core/Selector';
@@ -16,21 +16,36 @@ import useDataItems from '../useDataItems.js';
 import RichNoteEditor from './RichNoteEditor.jsx';
 import { useStatuses } from './StatusContext.jsx';
 
-// Ô ngày giờ 24 giờ, tuần bắt đầu thứ Hai, lịch dạng popover
+// Giờ 00-23 và phút 00-59 để chọn trong danh sách
+const HOUR_OPTIONS = Array.from({ length: 24 }, (_, n) => String(n).padStart(2, '0'));
+const MINUTE_OPTIONS = Array.from({ length: 60 }, (_, n) => String(n).padStart(2, '0'));
+
+// Ô ngày giờ 24 giờ: ô ngày (lịch, tuần bắt đầu thứ Hai) + ô chọn giờ (00-23) + ô chọn phút (00-59). Giá trị dạng YYYY-MM-DDTHH:mm hoặc ''
 function DateTimeField({ label, value, onChange, error, isRequired, hasClear }) {
+  const date = value ? value.slice(0, 10) : '';
+  const hour = value ? value.slice(11, 13) : '';
+  const minute = value ? value.slice(14, 16) : '';
+  // Đổi ngày: xóa ngày thì xóa cả giá trị; chọn ngày mà chưa có giờ thì mặc định 00:00
+  const changeDate = (next) => onChange(next ? `${next}T${hour || '00'}:${minute || '00'}` : '');
+  // Chọn giờ hoặc phút khi chưa có ngày thì lấy ngày hôm nay
+  const changeTime = (nextHour, nextMinute) => onChange(`${date || new Date().toLocaleDateString('sv-SE')}T${nextHour || '00'}:${nextMinute || '00'}`);
   return (
-    <DateTimeInput
-      label={label}
-      value={value || undefined}
-      onChange={(next) => onChange(next ? String(next).slice(0, 16) : '')}
-      hourFormat="24h"
-      weekStartsOn="mon"
-      presentation="popover"
-      timeOptionInterval={15}
-      isRequired={isRequired}
-      hasClear={hasClear}
-      status={error ? { type: 'error', message: error } : undefined}
-    />
+    <div className="flex min-w-0 flex-col gap-2">
+      <DateInput
+        label={label}
+        value={date || undefined}
+        onChange={changeDate}
+        weekStartsOn="mon"
+        presentation="popover"
+        isRequired={isRequired}
+        hasClear={hasClear}
+        status={error ? { type: 'error', message: error } : undefined}
+      />
+      <div className="grid grid-cols-2 gap-2">
+        <Selector label={`Giờ - ${label}`} isLabelHidden placeholder="Giờ" value={hour || undefined} options={HOUR_OPTIONS} onChange={(h) => changeTime(h, minute)} />
+        <Selector label={`Phút - ${label}`} isLabelHidden placeholder="Phút" value={minute || undefined} options={MINUTE_OPTIONS} onChange={(m) => changeTime(hour, m)} />
+      </div>
+    </div>
   );
 }
 

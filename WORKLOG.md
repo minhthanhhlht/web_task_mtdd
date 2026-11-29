@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-11-29 — Chọn giờ (00-23) và phút (00-59) bằng danh sách riêng
+
+- Theo yêu cầu, thay `DateTimeInput` (chỉ có danh sách mỗi 15 phút) bằng `DateTimeField` tự ghép: `DateInput` + hai `Selector` Giờ (00-23) và Phút (00-59) trong `TaskForm.jsx`. Cập nhật RULES.md và mục 7.4 PROJECT_SPEC.md. Bản có danh sách 15 phút bên dưới đã bị thay.
+
 ## 2026-11-29 — Ô giờ có danh sách chọn
 
 - `TaskForm.jsx`: `DateTimeInput` thêm `timeOptionInterval={15}` nên ô giờ mở danh sách giờ mỗi 15 phút để bấm chọn (vẫn gõ tay được, ví dụ 16:22). Ghi vào RULES.md.
