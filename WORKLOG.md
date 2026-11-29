@@ -4,7 +4,7 @@ Nhật ký phát triển (mới nhất ở trên).
 
 ## 2026-11-29 — Làm gọn ba thẻ số liệu đầu trang
 
-- `TaskStats.jsx`: thẻ gọn một hàng (ô icon nền nhạt theo tông xanh dương / xanh lá, số lớn, nhãn nhỏ); thẻ "Cần cập nhật tiến độ" khi > 0 chuyển đỏ (icon, số, viền) cho nổi bật. Chỉ dùng token Astryx; rộng tối đa 3xl trên màn lớn.
+- `TaskStats.jsx`: thẻ gọn một hàng (ô icon nền nhạt theo tông xanh dương / xanh lá, số lớn, nhãn nhỏ); thẻ "Cần cập nhật tiến độ" khi > 0 chuyển đỏ (icon, số, viền) cho nổi bật. Chỉ dùng token Astryx; rộng tối đa 3xl và canh giữa trang trên màn lớn.
 
 ## 2026-11-29 — Đổi font sang Be Vietnam Pro
 

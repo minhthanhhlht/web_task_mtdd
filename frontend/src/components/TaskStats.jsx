@@ -43,7 +43,7 @@ export default function TaskStats({ reportTotal }) {
   }, []);
 
   return (
-    <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:max-w-3xl">
+    <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:mx-auto lg:max-w-3xl">
       <StatCard icon={ListTodo} label="Đang xử lý" value={counts.active} tone="info" />
       <StatCard icon={Clock} label="Cần cập nhật tiến độ" value={reportTotal} tone="success" alert={reportTotal > 0} />
       <StatCard icon={CircleCheck} label="Đã hoàn thành" value={counts.done} tone="success" />
