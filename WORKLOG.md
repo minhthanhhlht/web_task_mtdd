@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-11-29 — Làm đẹp trang đăng nhập
+
+- Thêm `components/AuthLayout.jsx` dùng chung cho Đăng nhập và Đổi mật khẩu bắt buộc: màn lớn chia hai cột (trái: panel màu chính với logo trắng, câu giới thiệu và 3 điểm nổi bật, vòng tròn trang trí; phải: form trên nền trắng, tiêu đề + lời chào, ô nhập và nút cỡ lớn); màn nhỏ chỉ có form với logo ở trên. Chỉ dùng token Astryx. Thêm `assets/mtdd-wordmark-mono-white.svg`. Đã xem thử trên bản chạy máy cục bộ (máy tính và điện thoại).
+
 ## 2026-11-29 — Bỏ màu nền tự điền của trình duyệt
 
 - `index.css`: khối `input:-webkit-autofill` hoãn đổi màu nền (transition 600000s) và giữ màu chữ theo token, để ô tên đăng nhập/mật khẩu đã lưu không bị tô vàng/xanh. Chưa thử được hiệu ứng tự điền thật trên trình duyệt của tôi (không có mật khẩu đã lưu).
