@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-11-29 — Sửa logo/tên app bị cắt trên điện thoại
+
+- Trên màn hẹp, đầu menu hiện ở thanh trên cao ~40px nên logo 48px + chữ xếp dọc bị cắt mất "Quản lý task". Đổi `App.jsx`: logo cao 34px và chữ "Quản lý task" nằm cùng một hàng, dùng chung cho cả menu bên và thanh trên điện thoại.
+
 ## 2026-11-29 — Gỡ toàn bộ thông báo Telegram
 
 - Theo yêu cầu, gỡ hết: `backend/telegram.js`, các route `/api/telegram*` và chỗ gọi thông báo trong `server.js`, luật admin trong `auth.js`, `TelegramLink.jsx`, hàm trong `api.js`, khối ở trang Tài khoản, mục 6.11 và cột/bảng trong `PROJECT_SPEC.md`, `schema.sql`. `db.js` có migration xóa cột `users.telegram_chat_id`, `users.telegram_bao_task_moi` và bảng `thong_bao_da_gui` nếu DB đã deploy còn. Biến môi trường `TELEGRAM_BOT_TOKEN` đã xóa khỏi Coolify. Mục bên dưới giữ lại làm lịch sử.

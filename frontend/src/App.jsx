@@ -4,7 +4,7 @@ import { AppShell } from '@astryxdesign/core/AppShell';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
-import { SideNav, SideNavHeading, SideNavItem } from '@astryxdesign/core/SideNav';
+import { SideNav, SideNavItem } from '@astryxdesign/core/SideNav';
 import { Text } from '@astryxdesign/core/Text';
 import {
   Archive, ChartColumn, CircleCheck, Database, Download, ListTodo, LogOut, Moon, Plus, Settings, Sun, Tag, Trash2, Users,
@@ -56,7 +56,7 @@ export default function App() {
   const sideNav = (
     <SideNav
       aria-label="Menu chính"
-      header={<div className="flex flex-col items-start gap-0 px-3 pb-1 pt-3"><div className="-ml-3"><Logo height={48} /></div><SideNavHeading heading="Quản lý task" /></div>}
+      header={<div className="flex min-w-0 items-center gap-1 px-2 py-2"><Logo height={34} /><Text weight="semibold" className="whitespace-nowrap">Quản lý task</Text></div>}
       footer={(
         <div className="flex flex-col gap-2 p-2">
           <SideNavItem label="Xuất CSV" icon={<Icon icon={Download} />} onClick={() => window.location.assign(EXPORT_URL)} />
