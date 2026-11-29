@@ -98,6 +98,7 @@ CREATE TABLE IF NOT EXISTS users (
   mat_khau TEXT NOT NULL,                       -- 'scrypt$<muối hex>$<băm hex>'
   vai_tro TEXT NOT NULL DEFAULT 'user' CHECK (vai_tro IN ('admin','user')),
   bat_buoc_doi_mat_khau INTEGER NOT NULL DEFAULT 0 CHECK (bat_buoc_doi_mat_khau IN (0,1)),  -- 1 = phải đổi mật khẩu trước khi dùng
+  telegram_bao_task_moi INTEGER NOT NULL DEFAULT 0 CHECK (telegram_bao_task_moi IN (0,1)),  -- 1 = báo Telegram cho chính mình mỗi khi tạo task (admin bật)
   telegram_chat_id TEXT,                        -- chat Telegram đã liên kết để nhận thông báo; NULL = chưa liên kết
   tao_luc TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );

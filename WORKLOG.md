@@ -5,6 +5,7 @@ Nhật ký phát triển (mới nhất ở trên).
 ## 2026-11-29 — Thông báo Telegram
 
 - Backend: `telegram.js` (liên kết bằng `/start <mã>` qua long polling, nhắc cập nhật tiến độ 16:30, nhắc deadline 08:30 thứ 2–6, báo khi được chuyển PIC), cột `users.telegram_chat_id`, bảng `thong_bao_da_gui`, API `/api/telegram*`. Frontend: `TelegramLink.jsx` trong trang Tài khoản. Token bot chỉ ở biến môi trường `TELEGRAM_BOT_TOKEN` trên Coolify. Mục 6.11 của `PROJECT_SPEC.md`.
+- Bổ sung báo tức thời: task mới (admin khác + ô tùy chọn xác nhận cho chính admin), đổi trạng thái, vấn đề QnA mới (PIC + admin, trừ người thao tác). Thử bằng fetch giả 8 tình huống đạt.
 - Thử bằng fetch giả: mã sai/đúng, gửi thử, báo được giao (thoát HTML), hủy liên kết; hai câu truy vấn nhắc giờ trên DB tạm.
 
 ## 2026-11-29 — Làm gọn ba thẻ số liệu đầu trang

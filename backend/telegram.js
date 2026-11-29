@@ -42,8 +42,8 @@ export async function sendMessage(chatId, html) {
 
 // Trạng thái liên kết của một tài khoản
 export function getLinkStatus(userId) {
-  const row = db.prepare('SELECT telegram_chat_id FROM users WHERE id = ?').get(userId);
-  return { configured: isConfigured(), bot_username: botUsername, linked: Boolean(row?.telegram_chat_id) };
+  const row = db.prepare('SELECT telegram_chat_id, telegram_bao_task_moi FROM users WHERE id = ?').get(userId);
+  return { configured: isConfigured(), bot_username: botUsername, linked: Boolean(row?.telegram_chat_id), bao_task_moi: Boolean(row?.telegram_bao_task_moi) };
 }
 
 // Tạo mã liên kết cho tài khoản (mỗi tài khoản chỉ giữ một mã đang chờ)
@@ -52,6 +52,53 @@ export function createLinkCode(userId) {
   const code = crypto.randomBytes(5).toString('hex').toUpperCase();
   linkCodes.set(code, { userId, expires: Date.now() + LINK_TTL_MS });
   return { code, bot_username: botUsername, link: botUsername ? `https://t.me/${botUsername}?start=${code}` : '' };
+}
+
+// Bật/tắt việc báo Telegram cho chính mình mỗi khi tạo task
+export function setNotifyOnCreate(userId, enabled) {
+  db.prepare('UPDATE users SET telegram_bao_task_moi = ? WHERE id = ?').run(enabled ? 1 : 0, userId);
+}
+
+// Danh sách chat nhận một sự kiện: PIC của task và mọi admin đã liên kết, trừ chính người thao tác
+function eventChats(ownerId, actorId) {
+  const rows = db.prepare("SELECT id, telegram_chat_id FROM users WHERE telegram_chat_id IS NOT NULL AND (vai_tro = 'admin' OR id = ?)").all(ownerId ?? -1);
+  return [...new Set(rows.filter((r) => r.id !== actorId).map((r) => r.telegram_chat_id))];
+}
+
+// Gửi một tin tới nhiều chat, lỗi từng chat không chặn các chat khác
+async function sendAll(chats, html) {
+  await Promise.all(chats.map((chat) => sendMessage(chat, html)));
+}
+
+// Task mới: báo xác nhận cho người tạo (nếu họ bật tùy chọn) và báo cho các admin khác
+export async function notifyCreated(actor, task) {
+  const deadline = task.deadline ? `
+Deadline: ${esc(task.deadline)}` : '';
+  const detail = `<b>${esc(task.ma_task)}</b>
+${esc(task.ten)}${deadline}`;
+  const self = db.prepare('SELECT telegram_chat_id, telegram_bao_task_moi FROM users WHERE id = ?').get(actor.id);
+  if (self?.telegram_chat_id && self.telegram_bao_task_moi) await sendMessage(self.telegram_chat_id, `Đã tạo task ${detail}`);
+  await sendAll(eventChats(null, actor.id), `<b>${esc(actor.ten_dang_nhap)}</b> vừa tạo task ${detail}`);
+}
+
+// Đổi trạng thái task: báo PIC và admin (trừ người thao tác)
+export async function notifyStatusChanged(actor, taskId, oldStatus, newStatus) {
+  const task = db.prepare('SELECT ma_task, ten, nguoi_tao_id FROM tasks WHERE id = ?').get(taskId);
+  if (!task || oldStatus === newStatus) return;
+  await sendAll(eventChats(task.nguoi_tao_id, actor.id), `<b>${esc(actor.ten_dang_nhap)}</b> đổi trạng thái task <b>${esc(task.ma_task)}</b>
+${esc(task.ten)}
+${esc(oldStatus)} → <b>${esc(newStatus)}</b>`);
+}
+
+// Vấn đề QnA mới: báo PIC và admin (trừ người thao tác)
+export async function notifyIssueAdded(actor, taskId, issue) {
+  if (issue?.loai !== 'QnA') return;
+  const task = db.prepare('SELECT ma_task, ten, nguoi_tao_id FROM tasks WHERE id = ?').get(taskId);
+  if (!task) return;
+  const reason = String(issue.ly_do ?? '');
+  await sendAll(eventChats(task.nguoi_tao_id, actor.id), `<b>${esc(actor.ten_dang_nhap)}</b> thêm vấn đề QnA vào task <b>${esc(task.ma_task)}</b>
+${esc(task.ten)}
+${esc(reason.length > 200 ? `${reason.slice(0, 200)}…` : reason)}`);
 }
 
 // Hủy liên kết

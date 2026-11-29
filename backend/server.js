@@ -111,7 +111,9 @@ app.get('/api/checklists', handle((req, res) => {
 }));
 
 app.post('/api/tasks', handle((req, res) => {
-  res.status(201).json(store.createTask(getBody(req), req.user.id));
+  const task = store.createTask(getBody(req), req.user.id);
+  telegram.notifyCreated(req.user, task).catch(() => {}); // báo cho người tạo nếu họ bật tùy chọn, lỗi không ảnh hưởng kết quả
+  res.status(201).json(task);
 }));
 
 app.get('/api/tasks/:id', handle((req, res) => {
@@ -145,7 +147,10 @@ app.put('/api/tasks/:id/checklist', handle((req, res) => {
 app.put('/api/tasks/:id', handle((req, res) => {
   const id = parseId(req.params.id);
   assertTaskAccess(req, id);
-  res.json(store.updateTask(id, getBody(req)));
+  const oldStatus = store.getTask(id).trang_thai;
+  const task = store.updateTask(id, getBody(req));
+  telegram.notifyStatusChanged(req.user, task.id, oldStatus, task.trang_thai).catch(() => {}); // báo khi đổi trạng thái
+  res.json(task);
 }));
 
 app.delete('/api/tasks/:id', handle((req, res) => {
@@ -215,7 +220,9 @@ app.put('/api/checklist/:id', handle((req, res) => {
 app.post('/api/tasks/:id/issues', handle((req, res) => {
   const id = parseId(req.params.id);
   assertTaskAccess(req, id);
-  res.status(201).json(store.addIssue(id, getBody(req)));
+  const issue = store.addIssue(id, getBody(req));
+  telegram.notifyIssueAdded(req.user, id, issue).catch(() => {}); // báo khi có vấn đề QnA mới
+  res.status(201).json(issue);
 }));
 
 app.put('/api/issues/:id', handle((req, res) => {
@@ -270,7 +277,14 @@ app.post('/api/eod', handle((req, res) => {
       if (Number.isSafeInteger(item?.task_id) && item.task_id > 0) assertTaskAccess(req, item.task_id);
     });
   }
-  res.json(store.saveEod(items));
+  // Nhớ trạng thái cũ để báo Telegram nếu trạng thái đổi
+  const before = new Map((Array.isArray(items) ? items : []).filter((i) => Number.isSafeInteger(i?.task_id) && i.task_id > 0).map((i) => [i.task_id, store.getTask(i.task_id)?.trang_thai]));
+  const result = store.saveEod(items);
+  before.forEach((oldStatus, taskId) => {
+    const now = store.getTask(taskId)?.trang_thai;
+    if (now) telegram.notifyStatusChanged(req.user, taskId, oldStatus, now).catch(() => {});
+  });
+  res.json(result);
 }));
 
 // ===== Xuất CSV =====
@@ -309,6 +323,13 @@ app.post('/api/telegram/test', handle(async (req, res) => {
   const ok = await telegram.sendTest(req.user.id);
   if (!ok) throw bad('Chưa liên kết Telegram hoặc không gửi được tin');
   res.json({ ok: true });
+}));
+
+app.put('/api/telegram/settings', handle((req, res) => {
+  const { bao_task_moi: enabled } = getBody(req);
+  if (typeof enabled !== 'boolean') throw bad('bao_task_moi phải là true hoặc false');
+  telegram.setNotifyOnCreate(req.user.id, enabled);
+  res.json(telegram.getLinkStatus(req.user.id));
 }));
 
 app.delete('/api/telegram/link', handle((req, res) => {

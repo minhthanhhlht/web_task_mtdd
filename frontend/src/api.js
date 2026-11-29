@@ -97,4 +97,5 @@ export const backupDownloadUrl = (name) => `/api/backups/${encodeURIComponent(na
 export const getTelegramStatus = () => request('GET', '/api/telegram');
 export const createTelegramLink = () => request('POST', '/api/telegram/link');
 export const testTelegram = () => request('POST', '/api/telegram/test');
+export const setTelegramSettings = (settings) => request('PUT', '/api/telegram/settings', settings);
 export const unlinkTelegram = () => request('DELETE', '/api/telegram/link');
