@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-11-29 — Gạch ngang mục checklist đã tick
+
+- `ChecklistBox.jsx`: mục đã tick thì nhãn gạch ngang và chuyển màu phụ (selector `:has(input:checked)` bằng Tailwind, chỉ trong khung của mục checklist, không ảnh hưởng ô tick khác). Dùng cho trang chi tiết task và tab Tổng hợp theo task.
+
 ## 2026-11-29 — Sửa logo/tên app bị cắt trên điện thoại
 
 - Trên màn hẹp, đầu menu hiện ở thanh trên cao ~40px nên logo 48px + chữ xếp dọc bị cắt mất "Quản lý task". Đổi `App.jsx`: logo cao 34px và chữ "Quản lý task" nằm cùng một hàng, dùng chung cho cả menu bên và thanh trên điện thoại.
