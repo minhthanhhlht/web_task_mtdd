@@ -238,6 +238,7 @@ const SORT_EXPRESSIONS = {
   link_test_case: ["NULLIF(link_test_case, '')"],
   nguoi_giao: ['nguoi_giao COLLATE NOCASE'],
   deadline: ['deadline'],
+  dev_hoan_thanh_thuc_te: ['dev_hoan_thanh_thuc_te'],
   tien_do: ['tien_do'],
   trang_thai: ['(SELECT thu_tu FROM task_statuses s WHERE s.ten = trang_thai)'],
   checklist: ['(checklist_da_xong * 1.0 / NULLIF(checklist_tong, 0))'],

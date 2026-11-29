@@ -33,10 +33,12 @@ function shortDateTime(value) {
   return text.length >= 16 ? `${text.slice(8, 10)}/${text.slice(5, 7)}/${text.slice(0, 4)} ${text.slice(11, 19)}` : text;
 }
 
-// Màu hạn chót theo mức độ: quá hạn đỏ, hôm nay/ngày mai cam, còn lại giữ nguyên
-function deadlineTone(deadline) {
+// Màu hạn chót theo mức độ: quá hạn đỏ, hôm nay/ngày mai cam, còn lại giữ nguyên.
+// Đã có "Actual complete" (Thực tế dev hoàn thành) và không muộn hơn ngày deadline thì không tô màu nữa.
+function deadlineTone(deadline, actualDone) {
   if (!deadline) return '';
   const day = String(deadline).slice(0, 10);
+  if (actualDone && String(actualDone).slice(0, 10) <= day) return '';
   const today = new Date();
   const key = (d) => d.toLocaleDateString('sv-SE');
   const tomorrow = new Date(today.getTime() + 86400000);
@@ -103,22 +105,32 @@ export default function TaskListView({ archived }) {
 
   const columns = useMemo(() => [
     ...(isAdmin ? [{ key: 'chu_so_huu', header: 'PIC', width: pixel(120), sortable: true, renderCell: (t) => (t.chu_so_huu ? <UserChip name={t.chu_so_huu} /> : '—') }] : []),
-    { key: 'ma_task', header: 'Số Pwire', width: pixel(170), sortable: true, renderCell: (t) => <span className="whitespace-nowrap"><Link href={`/tasks/${t.id}`}>{t.ma_task}</Link></span> },
+    { key: 'ma_task', header: 'Số Pwire', width: pixel(165), sortable: true, renderCell: (t) => <span className="whitespace-nowrap"><Link href={`/tasks/${t.id}`}>{t.ma_task}</Link></span> },
     { key: 'ten', header: 'Tên', width: proportional(1, { minWidth: 120 }), sortable: true, renderCell: (t) => <span className="block truncate" title={t.ten}>{t.ten}</span> },
-    { key: 'link_test_case', header: 'Link Pwire', align: 'center', width: pixel(110), sortable: true, renderCell: (t) => <PwireLink url={t.link_test_case} compact /> },
-    { key: 'nguoi_giao', header: 'Người giao', width: pixel(130), sortable: true, renderCell: (t) => <span className="block truncate" title={t.nguoi_giao}>{t.nguoi_giao}</span> },
+    { key: 'link_test_case', header: 'Link Pwire', align: 'center', width: pixel(100), sortable: true, renderCell: (t) => <PwireLink url={t.link_test_case} compact /> },
+    { key: 'nguoi_giao', header: 'Người giao', width: pixel(120), sortable: true, renderCell: (t) => <span className="block truncate" title={t.nguoi_giao}>{t.nguoi_giao}</span> },
     {
       key: 'deadline', header: 'Deadline', width: pixel(150), sortable: true,
-      renderCell: (t) => <span className={`whitespace-nowrap tabular-nums ${archived ? '' : deadlineTone(t.deadline)}`} title={t.deadline ?? undefined}>{t.deadline ? shortDateTime(t.deadline).slice(0, 16) : '—'}</span>,
+      renderCell: (t) => <span className={`whitespace-nowrap tabular-nums ${archived ? '' : deadlineTone(t.deadline, t.dev_hoan_thanh_thuc_te)}`} title={t.deadline ?? undefined}>{t.deadline ? shortDateTime(t.deadline).slice(0, 16) : '—'}</span>,
     },
-    { key: 'tien_do', header: 'Tiến độ', width: pixel(150), sortable: true, renderCell: (t) => <ProgressBar value={t.tien_do} /> },
+    {
+      // Actual complete: xanh nếu xong trong/trước ngày deadline, đỏ nếu xong muộn hơn deadline
+      key: 'dev_hoan_thanh_thuc_te', header: 'Actual complete', width: pixel(150), sortable: true,
+      renderCell: (t) => {
+        const actual = t.dev_hoan_thanh_thuc_te;
+        const late = actual && t.deadline && String(actual).slice(0, 10) > String(t.deadline).slice(0, 10);
+        const onTime = actual && t.deadline && !late;
+        return <span className={`whitespace-nowrap tabular-nums ${late ? 'font-medium text-(--color-text-error)' : onTime ? 'font-medium text-(--color-text-success)' : ''}`} title={actual ?? undefined}>{actual ? shortDateTime(actual).slice(0, 16) : '—'}</span>;
+      },
+    },
+    { key: 'tien_do', header: 'Tiến độ', width: pixel(140), sortable: true, renderCell: (t) => <ProgressBar value={t.tien_do} /> },
     { key: 'trang_thai', header: 'Trạng thái', width: pixel(190), sortable: true, renderCell: (t) => <StatusBadge name={t.trang_thai} /> },
     {
-      key: 'checklist', header: 'Checklist', align: 'center', width: pixel(100), sortable: true,
+      key: 'checklist', header: 'Checklist', align: 'center', width: pixel(90), sortable: true,
       renderCell: (t) => <span className={`tabular-nums ${t.checklist_tong > 0 && t.checklist_da_xong === t.checklist_tong ? 'font-medium text-(--color-text-success)' : ''}`}>{t.checklist_da_xong}/{t.checklist_tong}</span>,
     },
     ...(archived ? [] : [{
-      key: 'cap_nhat', header: 'Cập nhật', width: pixel(270), sortable: true,
+      key: 'cap_nhat', header: 'Cập nhật', width: pixel(250), sortable: true,
       renderCell: (t) => {
         const rs = getReportStatus(t, report.now);
         return (
@@ -162,7 +174,7 @@ export default function TaskListView({ archived }) {
 
       <ErrorBox message={error} onRetry={load} />
       <DataTable
-        minWidth={isAdmin ? 1510 : 1390}
+        minWidth={isAdmin ? 1595 : 1475}
         isLoading={loading}
         onRowClick={(task) => navigate(`/tasks/${task.id}`)}
         data={data.items}

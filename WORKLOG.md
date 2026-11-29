@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-11-29 — Cột Actual complete và luật màu Deadline
+
+- Danh sách task thêm cột "Actual complete" (`dev_hoan_thanh_thuc_te`, sắp xếp được, backend thêm khóa sort). Deadline không còn đỏ/cam nếu đã có Actual complete trong hoặc trước ngày deadline (so theo ngày); Actual complete xanh nếu đúng hạn, đỏ nếu muộn. Thu hẹp một số cột để vẫn vừa màn 1920px không cuộn ngang (`minWidth` 1595 admin / 1475 user thường).
+
 ## 2026-11-29 — Gạch ngang mục checklist đã tick
 
 - `ChecklistBox.jsx`: mục đã tick thì nhãn gạch ngang và chuyển màu phụ (selector `:has(input:checked)` bằng Tailwind, chỉ trong khung của mục checklist, không ảnh hưởng ô tick khác). Dùng cho trang chi tiết task và tab Tổng hợp theo task.
