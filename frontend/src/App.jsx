@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { EXPORT_URL } from './api.js';
 import { useAuth } from './components/AuthContext.jsx';
+import Logo from './components/Logo.jsx';
 import RequireAdmin from './components/RequireAdmin.jsx';
 import { useThemeMode } from './components/ThemeModeContext.jsx';
 import UserChip from './components/UserChip.jsx';
@@ -55,7 +56,7 @@ export default function App() {
   const sideNav = (
     <SideNav
       aria-label="Menu chính"
-      header={<SideNavHeading heading="Quản lý task" />}
+      header={<div className="flex flex-col gap-1 px-5 pb-1 pt-4"><Logo height={26} /><SideNavHeading heading="Quản lý task" /></div>}
       footer={(
         <div className="flex flex-col gap-2 p-2">
           <SideNavItem label="Xuất CSV" icon={<Icon icon={Download} />} onClick={() => window.location.assign(EXPORT_URL)} />

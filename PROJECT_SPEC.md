@@ -78,7 +78,7 @@ dashboard_personal/
 - `backend/package.json`: scripts `start` (`node server.js`), `backup` (`node backup.js`), `create-user` (`node create-user.js`); dependencies `better-sqlite3 ^13`, `express ^5`.
 - `frontend/package.json`: scripts `dev` (`vite`), `build` (`vite build`), `preview`; dependencies `react ^19`, `react-dom ^19`, `react-router-dom ^7`, `@astryxdesign/core`, `@astryxdesign/theme-neutral`, `@astryxdesign/cli`, `@stylexjs/stylex ^0.19`, `lucide-react`; devDependencies `@tailwindcss/vite ^4`, `@vitejs/plugin-react`, `tailwindcss ^4`, `vite`. Phiên bản Astryx ghim cùng nhau (hiện 0.7.17). Không cần plugin StyleX cho Vite vì dùng stylesheet dựng sẵn của Astryx.
 - `frontend/vite.config.js`: plugins `[react(), tailwindcss()]`; `server: { host: '127.0.0.1', proxy: { '/api': 'http://127.0.0.1:6021' } }`.
-- `frontend/index.html`: `<html lang="vi">`, title `Quản lý task`, `<body class="bg-background text-foreground">`, `<div id="root">`, script `/src/main.jsx`.
+- `frontend/index.html`: `<html lang="vi">`, title `Quản lý task`, các thẻ link favicon/apple-touch-icon/manifest (file ở `frontend/public`, bộ logo MTDD; logo chữ `Logo.jsx` hiện ở menu bên, Đăng nhập, Đổi mật khẩu), `<body class="bg-background text-foreground">`, `<div id="root">`, script `/src/main.jsx`.
 - Sau `npm run build` Express phục vụ luôn `frontend/dist` (static + mọi đường dẫn không phải `/api/` trả `index.html` để React Router xử lý).
 
 ---

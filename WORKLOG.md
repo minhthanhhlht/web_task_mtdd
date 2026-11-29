@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-11-29 — Logo MTDD
+
+- Đưa bộ logo từ `D:logomtdd-logo-set` vào giao diện: favicon, apple-touch-icon, manifest ở `frontend/public/`; chữ MTDD xanh (bản sáng/tối tự đổi theo chế độ) ở `frontend/src/assets/`, dùng qua `components/Logo.jsx` trên đầu menu bên, màn Đăng nhập và màn Đổi mật khẩu bắt buộc. `index.html` thêm các thẻ link icon. Build đạt; chưa deploy/test trên task.mtdd.io.vn (cần token Coolify).
+
 ## 2026-11-28 — CANCELED cũng được tiến độ 100%
 
 - Luật 100% dựa trên cờ `la_hoan_thanh` (CLOSED, CANCELED) thay vì `yeu_cau_hoan_tat`: `db.js`, `TaskForm.jsx`, `EndOfDay.jsx`, mục 5.2 của `PROJECT_SPEC.md`. Thử DB tạm: CANCELED + 100% được; OPEN/IN PROGRESS + 100% vẫn bị chặn (thông báo "CLOSED / CANCELED"); CLOSED → REOPEN giữ 100% bị chặn.

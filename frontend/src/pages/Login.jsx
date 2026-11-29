@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
+import Logo from '../components/Logo.jsx';
 import { Card } from '@astryxdesign/core/Card';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { Heading } from '@astryxdesign/core/Heading';
@@ -62,6 +63,7 @@ export default function Login({ needsSetup, canSetup, onDone }) {
     <Screen>
       <Card>
         <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+          <Logo height={34} />
           <Heading level={1}>{canSetup ? 'Tạo tài khoản đầu tiên' : 'Đăng nhập'}</Heading>
           <TextInput label="Tên đăng nhập" htmlName="ten_dang_nhap" autoComplete="username" hasAutoFocus value={name} onChange={setName} status={status('name')} />
           <PasswordField label="Mật khẩu" htmlName="mat_khau" autoComplete={canSetup ? 'new-password' : 'current-password'} value={password} onChange={setPassword} status={status('password')} />

@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
+import Logo from '../components/Logo.jsx';
 import { Card } from '@astryxdesign/core/Card';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
@@ -45,6 +46,7 @@ export default function ForceChangePassword() {
       <div className="w-full max-w-sm">
         <Card>
           <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+            <Logo height={34} />
             <Heading level={1}>Bạn cần đổi mật khẩu</Heading>
             <input type="text" name="username" autoComplete="username" value={user?.ten_dang_nhap ?? ''} readOnly hidden />
             <Text color="secondary">Tài khoản này đang dùng mật khẩu mặc định/do quản trị viên đặt. Hãy đặt mật khẩu mới để tiếp tục.</Text>
