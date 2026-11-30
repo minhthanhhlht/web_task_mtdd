@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-11-30 — Kéo thả đổi vị trí mục mẫu checklist
+
+- `ChecklistTemplateEditor.jsx`: mỗi mục có tay cầm kéo (icon GripVertical), kéo bằng chuột rồi thả lên mục khác để đổi vị trí (HTML5 drag-and-drop gốc, không thêm thư viện); mục đang kéo mờ đi, mục đích hiện nền nhạt; vẫn giữ nút Lên/Xuống. Sau khi kéo vẫn phải bấm Lưu mẫu. Đã thử bằng bản chạy máy cục bộ (kéo mục 1 xuống vị trí 3).
+
 ## 2026-11-29 — Làm đẹp màn Đổi mật khẩu bắt buộc, đổi câu giới thiệu
 
 - `AuthLayout.jsx`: câu ở panel trái đổi thành "Quản lý task gọn gàng cho cá nhân"; thêm prop `icon` (ô icon màu nhạt phía trên tiêu đề). `ForceChangePassword.jsx`: icon chìa khóa, dòng "Tài khoản: <tên>", ba điều kiện mật khẩu có dấu tick xanh ngay khi gõ (tối thiểu 8 ký tự, khác mật khẩu hiện tại, nhập lại khớp). Đã xem thử trên bản chạy máy cục bộ.
