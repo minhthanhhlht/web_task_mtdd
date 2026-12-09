@@ -12,12 +12,13 @@ import { ErrorBox } from './StateMessage.jsx';
 
 const WEEKDAYS = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy', 'Chủ nhật'];
 
-// Quy định công ty: giờ vào hợp lệ 07:30-08:30, giờ ra hợp lệ 16:30-17:30; mỗi ngày đủ 8 giờ trong văn phòng (không tính nghỉ trưa 12:00-13:00) thì xanh; chưa đủ hoặc vào/ra ngoài khung giờ thì đỏ (backend tính sẵn du_gio, sai_khung, canh_bao)
+// Quy định công ty: mỗi ngày đủ 8 giờ trong văn phòng (không tính nghỉ trưa 12:00-13:00) thì xanh; vào muộn (sau 08:30) thì đỏ; chưa đủ 8 giờ thì vàng cam (hôm nay còn đang bù giờ thì xanh dương)
 
 // Màu từng loại ngày (chỉ dùng token Astryx): phần đầu ô và phần thân ô
 const TONES = {
   done: { label: 'Đủ 8 giờ trong văn phòng', head: 'bg-(--color-success) text-(--color-on-success)', body: 'bg-(--color-success-muted) text-(--color-on-success-muted)' },
-  short: { label: 'Chưa đủ 8 giờ, vào muộn (sau 08:30) hoặc ra sớm (trước 16:30)', head: 'bg-(--color-error) text-(--color-on-error)', body: 'bg-(--color-error-muted) text-(--color-on-error-muted)' },
+  short: { label: 'Vào muộn (sau 08:30)', head: 'bg-(--color-error) text-(--color-on-error)', body: 'bg-(--color-error-muted) text-(--color-on-error-muted)' },
+  warn: { label: 'Chưa đủ 8 giờ', head: 'bg-(--color-warning) text-(--color-on-warning)', body: 'bg-(--color-warning-muted) text-(--color-on-warning-muted)' },
   inside: { label: 'Hôm nay chưa đủ giờ (đang ở công ty hoặc chưa tới 16:30)', head: 'bg-(--color-accent) text-(--color-on-accent)', body: 'bg-(--color-background-surface) text-(--color-text-primary)' },
 };
 
@@ -44,11 +45,11 @@ function BoldTimes({ text }) {
 // 405 phút → "6g45" (dùng cho ô gọn trên điện thoại)
 const shortMinutes = (total) => (total >= 60 ? `${Math.floor(total / 60)}g${pad2(total % 60)}` : `${total}p`);
 
-// Loại của một ngày: đến muộn / về sớm thì đỏ; đủ 8 giờ thì xanh; chưa đủ thì đỏ (riêng hôm nay đang ở công ty, hoặc chưa tới 16:30, thì xanh dương vì còn đang bù giờ)
+// Loại của một ngày: vào muộn thì đỏ; đủ 8 giờ thì xanh; chưa đủ thì vàng cam (riêng hôm nay đang ở công ty, hoặc chưa tới 16:30, thì xanh dương vì còn đang bù giờ)
 function toneOf(entry) {
   if (entry.sai_khung) return 'short';
   if (entry.du_gio) return 'done';
-  return entry.dang_o_cong_ty || entry.chua_den_han ? 'inside' : 'short';
+  return entry.dang_o_cong_ty || entry.chua_den_han ? 'inside' : 'warn';
 }
 
 // Chữ so với 8 giờ: dư bao nhiêu phút, đủ đúng 8 giờ, hoặc thiếu bao nhiêu phút

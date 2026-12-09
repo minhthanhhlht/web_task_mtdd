@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Chấm công: chỉ "Vào muộn" mới đỏ, thiếu giờ thì vàng cam
+
+- Theo yêu cầu (app gốc cũng không báo đỏ theo giờ ra): bỏ đỏ khi chưa đủ 8 giờ và khi ra sớm. Đỏ chỉ còn khi vào sau 08:30; ngày chưa đủ 8 giờ (kể cả ngày đã qua) hiện vàng cam (token `warning`); "Ra sớm HH:mm:ss" giữ làm chú thích thường. Chú giải màu thêm "Chưa đủ 8 giờ". File đổi: `backend/attendance.js`, `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.
+
 ## 2026-12-09 — Chấm công: hôm nay chưa tới 16:30 thì chưa tính là về sớm / chưa đủ giờ
 
 - Trước 16:30 một lần ra ngoài giữa ngày không còn báo "Ra sớm" và ô hôm nay chưa đỏ khi chưa đủ 8 giờ (xanh dương, trường mới `chua_den_han`); quá 16:30 mà vẫn chưa đủ 8 giờ mới đỏ. Ngày đã qua giữ nguyên. File đổi: `backend/attendance.js`, `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.

@@ -166,7 +166,7 @@ export function leaveTimeFor8h(open, committed) {
   return end;
 }
 
-// Kiểm tra giờ vào đầu / ra cuối của một ngày: vào muộn (sau 08:30) hoặc ra sớm (trước 16:30) thì trả chú thích và cờ sai_khung. Hôm nay đang ở công ty thì chưa xét giờ ra.
+// Kiểm tra giờ vào đầu / ra cuối của một ngày: vào muộn (sau 08:30) thì chú thích và cờ sai_khung (đỏ); ra sớm (trước 16:30) chỉ có chú thích. Hôm nay đang ở công ty thì chưa xét giờ ra.
 function checkWindows(entry, stillIn, beforeCutoff) {
   const canh_bao = [];
   let sai_khung = false;
@@ -181,9 +181,9 @@ function checkWindows(entry, stillIn, beforeCutoff) {
   }
   if (entry.luot[entry.luot.length - 1].loai === 'ra') {
     const t = hm(entry.ra_cuoi);
-    // Chỉ ra sớm (trước 16:30) mới đỏ; ra muộn sau 17:30 không sao
+    // Ra sớm (trước 16:30) chỉ là chú thích, không tô đỏ (thiếu giờ thì ô vàng cam); ra muộn sau 17:30 không sao
     // Hôm nay chưa tới 16:30 thì lần ra có thể chỉ là ra ngoài giữa ngày, chưa coi là về sớm
-    if (t < CHECK_OUT_WINDOW[0] && !beforeCutoff) { canh_bao.push(`Ra sớm ${hms(entry.ra_cuoi)}`); sai_khung = true; }
+    if (t < CHECK_OUT_WINDOW[0] && !beforeCutoff) canh_bao.push(`Ra sớm ${hms(entry.ra_cuoi)}`);
   } else if (!stillIn) canh_bao.push('Thiếu lượt ra');
   return { canh_bao, sai_khung };
 }
