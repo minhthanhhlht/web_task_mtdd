@@ -162,24 +162,34 @@ function summarize(userId, from, to) {
     const day = row.thoi_gian.slice(0, 10);
     if (!days.has(day)) days.set(day, { ngay: day, vao_dau: null, ra_cuoi: null, so_lan_vao: 0, tong_phut: 0, dang_o_cong_ty: false, luot: [], open: null });
     const entry = days.get(day);
-    // Quẹt liên tiếp cùng loại (vd quẹt qua nhiều cửa) chỉ tính lần quẹt đầu của chuỗi; các lần sau đánh dấu lap và bỏ qua
+    // Quẹt liên tiếp cùng loại (vd quẹt qua nhiều cửa): chuỗi vào lấy lần vào ĐẦU, chuỗi ra lấy lần ra CUỐI
     const previous = entry.luot.length ? entry.luot[entry.luot.length - 1].loai : null;
-    const repeated = previous === row.loai;
-    entry.luot.push({ loai: row.loai, thoi_gian: row.thoi_gian, lap: repeated });
-    if (repeated) continue;
+    entry.luot.push({ loai: row.loai, thoi_gian: row.thoi_gian, lap: false });
     if (row.loai === 'vao') {
+      if (previous === 'vao') continue;
       entry.so_lan_vao += 1;
       if (!entry.vao_dau) entry.vao_dau = row.thoi_gian;
       entry.open = row.thoi_gian;
+    } else if (previous === 'ra') {
+      // Lần ra tiếp theo trong chuỗi: kéo dài khoảng vào→ra tới lần ra này (nếu chuỗi bắt đầu từ một lần vào hợp lệ)
+      if (entry.extendable) entry.tong_phut += officeMinutes(entry.ra_cuoi, row.thoi_gian);
+      entry.ra_cuoi = row.thoi_gian;
     } else {
       entry.ra_cuoi = row.thoi_gian;
+      entry.extendable = entry.open !== null;
       if (entry.open) { entry.tong_phut += officeMinutes(entry.open, row.thoi_gian); entry.open = null; }
     }
   }
   return [...days.values()].map((entry) => {
     const stillIn = entry.open !== null && entry.ngay === today;
     const total = entry.tong_phut + (stillIn ? officeMinutes(entry.open, now) : 0);
-    const { open, ...rest } = entry;
+    const { open, extendable, ...rest } = entry;
+    // Đánh dấu lượt không tính: trong chuỗi vào chỉ lần đầu tính, trong chuỗi ra chỉ lần cuối tính
+    entry.luot.forEach((record, index) => {
+      const before = entry.luot[index - 1];
+      const after = entry.luot[index + 1];
+      record.lap = record.loai === 'vao' ? before?.loai === 'vao' : after?.loai === 'ra';
+    });
     const { canh_bao, sai_khung } = checkWindows(entry, stillIn);
     return { ...rest, tong_phut: total, thieu_phut: Math.max(0, REQUIRED_MINUTES - total), du_gio: total >= REQUIRED_MINUTES, canh_bao, sai_khung, dang_o_cong_ty: stillIn };
   }).sort((a, b) => (a.ngay < b.ngay ? 1 : -1));

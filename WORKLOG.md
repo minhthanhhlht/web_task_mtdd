@@ -2,6 +2,11 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Chuỗi quẹt lặp: lấy lần vào đầu và lần ra cuối
+
+- Làm rõ quy tắc: quẹt nhiều lần vào rồi nhiều lần ra thì giờ trong văn phòng đo từ lần **vào đầu** tới lần **ra cuối** của chuỗi (trước đó chỉ lấy lần ra đầu). `summarize` kéo dài khoảng vào→ra theo từng lần ra trong chuỗi (vẫn trừ nghỉ trưa); `ra_cuoi` và xét khung giờ ra dùng lần ra cuối; lượt `lap` = vào không phải đầu chuỗi, ra không phải cuối chuỗi.
+- Thử bằng server tạm: vào 08:00/08:02/08:05, ra 17:30/17:33 → 08:00–17:33 = 513 phút, ra cuối 17:33 ("Ra muộn 17:33"); ngày có nghỉ trưa kèm quẹt lặp → 500 phút; các ngày không lặp giữ nguyên kết quả cũ.
+
 ## 2026-12-09 — Quẹt lặp liên tiếp chỉ tính lần quẹt đầu
 
 - `summarize` (`attendance.js`): các lượt cùng loại liên tiếp (quẹt qua nhiều cửa) chỉ lấy lần đầu của chuỗi cho giờ vào đầu, giờ ra cuối, tổng giờ trong văn phòng và số lần vào; các lượt sau có `lap: true`, tooltip ghi "(quẹt lặp, không tính)". Trước đây giờ ra cuối lấy lần quẹt ra sau cùng.
