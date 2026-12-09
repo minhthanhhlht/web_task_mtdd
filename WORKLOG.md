@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Giờ ra dự kiến hiện thẳng trong ô, gọn tooltip
+
+- Giờ ra dự kiến của hôm nay chuyển từ tooltip ra thẳng ô ngày ("Dự kiến ra HH:mm" / "Có thể ra về ngay" / "Đã quá 17:30"). Tooltip bỏ hai dòng "Khung giờ: vào 07:30–08:30, ra 16:30–17:30" và "Nghỉ trưa 12:00–13:00 không tính". File đổi: `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.
+
 ## 2026-12-09 — Gợi ý giờ ra về để đủ 8 giờ trong tooltip hôm nay
 
 - Khi rê chuột vào ô hôm nay (đang ở công ty), tooltip thêm "Ra từ HH:mm là đủ 8 giờ" / "Có thể ra về ngay…" / cảnh báo nếu phải ở quá 17:30 hoặc đã quá 17:30. Giờ dự kiến = giờ vào hiện tại + số phút còn thiếu, cộng phần trùng nghỉ trưa 12:00-13:00, không sớm hơn 16:30 (khung ra).
