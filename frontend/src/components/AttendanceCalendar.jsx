@@ -12,11 +12,15 @@ import { ErrorBox } from './StateMessage.jsx';
 
 const WEEKDAYS = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy', 'Chủ nhật'];
 
+// Quy định công ty: giờ vào hợp lệ 07:30-08:30, giờ ra hợp lệ 16:30-17:30; mỗi ngày đủ 8 giờ trong văn phòng (không tính nghỉ trưa 12:00-13:00) thì xanh, chưa đủ thì đỏ
+const CHECK_IN_WINDOW = ['07:30', '08:30'];
+const CHECK_OUT_WINDOW = ['16:30', '17:30'];
+
 // Màu từng loại ngày (chỉ dùng token Astryx): phần đầu ô và phần thân ô
 const TONES = {
-  done: { label: 'Đủ vào/ra', head: 'bg-(--color-success) text-(--color-on-success)', body: 'bg-(--color-success-muted) text-(--color-on-success-muted)' },
-  missing: { label: 'Thiếu lượt vào hoặc ra', head: 'bg-(--color-warning) text-(--color-on-warning)', body: 'bg-(--color-warning-muted) text-(--color-on-warning-muted)' },
-  inside: { label: 'Đang ở công ty', head: 'bg-(--color-accent) text-(--color-on-accent)', body: 'bg-(--color-background-surface) text-(--color-text-primary)' },
+  done: { label: 'Đủ 8 giờ trong văn phòng', head: 'bg-(--color-success) text-(--color-on-success)', body: 'bg-(--color-success-muted) text-(--color-on-success-muted)' },
+  short: { label: 'Chưa đủ 8 giờ', head: 'bg-(--color-error) text-(--color-on-error)', body: 'bg-(--color-error-muted) text-(--color-on-error-muted)' },
+  inside: { label: 'Đang ở công ty, chưa đủ giờ', head: 'bg-(--color-accent) text-(--color-on-accent)', body: 'bg-(--color-background-surface) text-(--color-text-primary)' },
 };
 
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -29,15 +33,24 @@ function formatMinutes(total) {
   if (!total) return '0 phút';
   const hours = Math.floor(total / 60);
   const minutes = total % 60;
-  return hours > 0 ? `${hours} giờ ${pad2(minutes)} phút` : `${minutes} phút`;
+  if (hours === 0) return `${minutes} phút`;
+  return minutes === 0 ? `${hours} giờ` : `${hours} giờ ${pad2(minutes)} phút`;
 }
 
-// Loại của một ngày: đang ở công ty (hôm nay), đủ cặp vào…ra, hoặc thiếu lượt
+// Loại của một ngày: đủ 8 giờ thì xanh; chưa đủ thì đỏ (riêng hôm nay đang ở công ty thì xanh dương vì còn đang bù giờ)
 function toneOf(entry) {
-  if (entry.dang_o_cong_ty) return 'inside';
-  const first = entry.luot[0];
-  const last = entry.luot[entry.luot.length - 1];
-  return first.loai === 'vao' && last.loai === 'ra' ? 'done' : 'missing';
+  if (entry.du_gio) return 'done';
+  return entry.dang_o_cong_ty ? 'inside' : 'short';
+}
+
+// Ghi chú ngoài khung giờ quy định (chỉ nhắc trong hộp gợi ý, không đổi màu ô)
+function windowNotes(entry) {
+  const notes = [];
+  const firstIn = entry.vao_dau ? hm(entry.vao_dau) : null;
+  const lastOut = entry.ra_cuoi ? hm(entry.ra_cuoi) : null;
+  if (firstIn && (firstIn < CHECK_IN_WINDOW[0] || firstIn > CHECK_IN_WINDOW[1])) notes.push(`Vào ${firstIn}, ngoài khung ${CHECK_IN_WINDOW[0]}–${CHECK_IN_WINDOW[1]}`);
+  if (lastOut && (lastOut < CHECK_OUT_WINDOW[0] || lastOut > CHECK_OUT_WINDOW[1])) notes.push(`Ra ${lastOut}, ngoài khung ${CHECK_OUT_WINDOW[0]}–${CHECK_OUT_WINDOW[1]}`);
+  return notes;
 }
 
 // Nội dung hộp gợi ý khi rê chuột: từng lượt vào/ra trong ngày
@@ -51,7 +64,10 @@ function DayTooltip({ entry, title }) {
           <span>{String(r.thoi_gian).slice(11, 19)}</span>
         </div>
       ))}
-      <div className="tabular-nums">Tổng: {formatMinutes(entry.tong_phut)}</div>
+      <div className="tabular-nums">Trong văn phòng: {formatMinutes(entry.tong_phut)}</div>
+      <div className="tabular-nums">{entry.du_gio ? 'Đủ 8 giờ' : `Còn thiếu: ${formatMinutes(entry.thieu_phut)}`}</div>
+      {windowNotes(entry).map((note) => <div key={note}>{note}</div>)}
+      <div className="opacity-70">Nghỉ trưa 12:00–13:00 không tính</div>
     </div>
   );
 }
@@ -76,8 +92,8 @@ function DayCell({ entry, day, month, year, isToday, title }) {
             <span className="text-[11px]">lần vào</span>
           </div>
           <div className="min-w-0 text-xs leading-tight">
-            <div>Tổng</div>
             <div className="font-medium tabular-nums">{formatMinutes(entry.tong_phut)}</div>
+            <div className="tabular-nums">{entry.du_gio ? 'Đủ 8 giờ' : `Thiếu ${formatMinutes(entry.thieu_phut)}`}</div>
           </div>
         </div>
       </div>
@@ -116,6 +132,8 @@ export default function AttendanceCalendar({ reloadKey }) {
 
   const byDay = useMemo(() => new Map(items.map((entry) => [entry.ngay, entry])), [items]);
   const totalMinutes = items.reduce((sum, entry) => sum + entry.tong_phut, 0);
+  const enough = items.filter((entry) => entry.du_gio).length;
+  const short = items.length - enough;
 
   // Lưới các tuần (bắt đầu thứ Hai): ô trước/sau tháng để trống
   const offset = (new Date(year, month, 1).getDay() + 6) % 7;
@@ -129,7 +147,7 @@ export default function AttendanceCalendar({ reloadKey }) {
         <Heading level={2}>Tháng {pad2(month + 1)}/{year}</Heading>
         <Button label="Tháng sau" isIconOnly variant="secondary" size="sm" icon={<Icon icon={ChevronRight} />} onClick={() => shiftMonth(1)} />
         <Button label="Tháng này" variant="ghost" size="sm" onClick={() => setView({ year: Number(todayKey.slice(0, 4)), month: Number(todayKey.slice(5, 7)) - 1 })} />
-        <Text color="secondary" className="ml-auto">{items.length} ngày có chấm công · Tổng {formatMinutes(totalMinutes)}</Text>
+        <Text color="secondary" className="ml-auto">{enough} ngày đủ giờ · {short} ngày chưa đủ · Tổng {formatMinutes(totalMinutes)}</Text>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -139,7 +157,7 @@ export default function AttendanceCalendar({ reloadKey }) {
             <Text color="secondary" display="inline">{tone.label}</Text>
           </span>
         ))}
-        <Text color="secondary" display="inline">Rê chuột vào ngày để xem từng lượt vào/ra.</Text>
+        <Text color="secondary" display="inline">Giờ trong văn phòng = các khoảng vào→ra, trừ nghỉ trưa 12:00–13:00. Rê chuột vào ngày để xem từng lượt.</Text>
       </div>
 
       <ErrorBox message={error} />

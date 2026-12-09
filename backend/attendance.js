@@ -115,7 +115,23 @@ function addRecord(userId, { loai, thoi_gian, ghi_chu, nguon }) {
 // Số phút giữa hai thời điểm 'YYYY-MM-DD HH:mm:ss'
 const minutesBetween = (from, to) => Math.max(0, Math.round((new Date(to.replace(' ', 'T')) - new Date(from.replace(' ', 'T'))) / 60000));
 
-// Tổng hợp theo ngày: lần vào đầu, lần ra cuối, tổng phút ở công ty (ghép từng cặp vào→ra trong ngày; lần vào chưa có ra của hôm nay tính tới hiện tại)
+// Quy định công ty: mỗi ngày phải ở văn phòng đủ 8 giờ, không tính giờ nghỉ trưa 12:00-13:00 (ra ngoài bao lâu thì phải ở lại bù bấy lâu, nên chỉ cần tổng thời gian trong văn phòng đủ 8 giờ)
+const REQUIRED_MINUTES = 8 * 60;
+const LUNCH_START = '12:00:00';
+const LUNCH_END = '13:00:00';
+
+// Số phút ở văn phòng của một lượt vào→ra (cùng ngày) sau khi trừ phần trùng giờ nghỉ trưa
+function officeMinutes(from, to) {
+  const day = from.slice(0, 10);
+  const lunchStart = `${day} ${LUNCH_START}`;
+  const lunchEnd = `${day} ${LUNCH_END}`;
+  const overlapFrom = from > lunchStart ? from : lunchStart;
+  const overlapTo = to < lunchEnd ? to : lunchEnd;
+  const lunch = overlapTo > overlapFrom ? minutesBetween(overlapFrom, overlapTo) : 0;
+  return Math.max(0, minutesBetween(from, to) - lunch);
+}
+
+// Tổng hợp theo ngày: lần vào đầu, lần ra cuối, tổng phút ở văn phòng (ghép từng cặp vào→ra trong ngày, trừ nghỉ trưa; lần vào chưa có ra của hôm nay tính tới hiện tại) và số phút còn thiếu so với 8 giờ
 function summarize(userId, from, to) {
   const rows = db.prepare(`SELECT id, loai, thoi_gian FROM cham_cong WHERE user_id = ? AND date(thoi_gian) >= ? AND date(thoi_gian) <= ? ORDER BY thoi_gian, id`).all(userId, from, to);
   const today = nowText().slice(0, 10);
@@ -132,14 +148,14 @@ function summarize(userId, from, to) {
       if (!entry.open) entry.open = row.thoi_gian;
     } else {
       entry.ra_cuoi = row.thoi_gian;
-      if (entry.open) { entry.tong_phut += minutesBetween(entry.open, row.thoi_gian); entry.open = null; }
+      if (entry.open) { entry.tong_phut += officeMinutes(entry.open, row.thoi_gian); entry.open = null; }
     }
   }
   return [...days.values()].map((entry) => {
     const stillIn = entry.open !== null && entry.ngay === today;
-    const total = entry.tong_phut + (stillIn ? minutesBetween(entry.open, now) : 0);
+    const total = entry.tong_phut + (stillIn ? officeMinutes(entry.open, now) : 0);
     const { open, ...rest } = entry;
-    return { ...rest, tong_phut: total, dang_o_cong_ty: stillIn };
+    return { ...rest, tong_phut: total, thieu_phut: Math.max(0, REQUIRED_MINUTES - total), du_gio: total >= REQUIRED_MINUTES, dang_o_cong_ty: stillIn };
   }).sort((a, b) => (a.ngay < b.ngay ? 1 : -1));
 }
 
