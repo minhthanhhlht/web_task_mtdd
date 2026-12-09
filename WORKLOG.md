@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Giờ ra dự kiến bỏ mốc sàn 16:30
+
+- Theo yêu cầu: giờ ra dự kiến chỉ tính từ giờ vào (cộng thời gian ra ngoài, đệm 3 phút), không bị nâng lên 16:30. Đã đủ 8 giờ thì mốc là bây giờ ("Có thể ra về ngay"). Với ngày thường vào sớm đã được tính từ 07:30 nên kết quả gần như không đổi; khác ở ngày không làm tròn (thứ Bảy, Chủ nhật). File đổi: `backend/attendance.js`, `PROJECT_SPEC.md`.
+
 ## 2026-12-09 — Chấm công: chỉ "Vào muộn" mới đỏ, thiếu giờ thì vàng cam
 
 - Theo yêu cầu (app gốc cũng không báo đỏ theo giờ ra): bỏ đỏ khi chưa đủ 8 giờ và khi ra sớm. Đỏ chỉ còn khi vào sau 08:30; ngày chưa đủ 8 giờ (kể cả ngày đã qua) hiện vàng cam (token `warning`); "Ra sớm HH:mm:ss" giữ làm chú thích thường. Chú giải màu thêm "Chưa đủ 8 giờ". File đổi: `backend/attendance.js`, `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.

@@ -229,16 +229,15 @@ function summarize(userId, from, to) {
     // Hôm nay mà chưa tới 16:30: chưa đủ 8 giờ cũng chưa đỏ (còn thời gian để bù)
     const beforeCutoff = entry.ngay === today && now.slice(11, 16) < CHECK_OUT_WINDOW[0];
     const { canh_bao, sai_khung } = checkWindows(entry, stillIn, beforeCutoff);
-    // Hôm nay: giờ sớm nhất ra về để vừa đủ 8 giờ (cộng vài phút đệm) vừa trong khung ra (không sớm hơn 16:30).
-    // Đang ra ngoài giữa ngày mà chưa đủ giờ thì tính như thể vào lại ngay bây giờ, nên giờ dự kiến lùi dần theo thời gian ra ngoài (như app gốc)
+    // Hôm nay: giờ sớm nhất ra về để vừa đủ 8 giờ (cộng vài phút đệm), tính từ giờ vào thật của bạn, không có mốc sàn 16:30.
+    // Đang ra ngoài giữa ngày mà chưa đủ giờ thì tính như thể vào lại ngay bây giờ, nên giờ dự kiến lùi dần theo thời gian ở ngoài (như app gốc)
     let leave = {};
     const awayToday = !stillIn && entry.ngay === today && entry.luot[entry.luot.length - 1].loai === 'ra' && total < REQUIRED_MINUTES;
     if (stillIn || awayToday) {
       const reached = stillIn ? leaveTimeFor8h(entry.open, entry.tong_phut) : leaveTimeFor8h(now, total);
-      const buffered = reached ? addMinutes(reached, LEAVE_BUFFER_MINUTES) : null;
-      const windowStart = `${entry.ngay} ${CHECK_OUT_WINDOW[0]}:00`;
+      // Đã đủ 8 giờ rồi thì có thể ra ngay (mốc là bây giờ)
+      const earliest = reached ? addMinutes(reached, LEAVE_BUFFER_MINUTES) : now;
       const windowEnd = `${entry.ngay} ${CHECK_OUT_WINDOW[1]}:59`;
-      const earliest = buffered && buffered > windowStart ? buffered : windowStart;
       leave = { ra_som_nhat: earliest, ra_qua_han: earliest > windowEnd || now > windowEnd, co_the_ra_ngay: stillIn && earliest <= now && now <= windowEnd };
     }
     return { ...rest, ...leave, tong_phut: total, thieu_phut: Math.max(0, REQUIRED_MINUTES - total), du_phut: Math.max(0, total - REQUIRED_MINUTES), du_gio: total >= REQUIRED_MINUTES, canh_bao, sai_khung, chua_den_han: beforeCutoff && total < REQUIRED_MINUTES, dang_o_cong_ty: stillIn };
