@@ -187,6 +187,21 @@ attendanceRouter.delete('/:id', handle((req, res) => {
   res.status(204).end();
 }));
 
+// Xóa nhiều lượt cùng lúc (chỉ của mình): 1-500 id; có id không phải của mình thì 404 và không xóa gì
+attendanceRouter.post('/delete', handle((req, res) => {
+  const { ids } = bodyOf(req);
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > 500) throw bad('ids phải là danh sách từ 1 đến 500 id');
+  const unique = [...new Set(ids.map((value) => (typeof value === 'number' ? value : NaN)))];
+  if (unique.some((id) => !Number.isSafeInteger(id) || id <= 0)) throw bad('id không hợp lệ');
+  // Kiểm tra hết quyền sở hữu trước khi xóa, trong cùng một transaction
+  const deleted = db.transaction(() => {
+    const own = db.prepare('SELECT COUNT(*) AS n FROM cham_cong WHERE user_id = ? AND id IN (SELECT value FROM json_each(?))').get(req.user.id, JSON.stringify(unique)).n;
+    if (own !== unique.length) throw Object.assign(new Error('Không tìm thấy lượt chấm công'), { notFound: true });
+    return db.prepare('DELETE FROM cham_cong WHERE user_id = ? AND id IN (SELECT value FROM json_each(?))').run(req.user.id, JSON.stringify(unique)).changes;
+  })();
+  res.json({ deleted });
+}));
+
 // ===== API key cá nhân: /api/api-keys (cần đăng nhập) =====
 
 const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');

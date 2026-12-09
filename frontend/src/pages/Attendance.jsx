@@ -7,12 +7,12 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Selector } from '@astryxdesign/core/Selector';
-import { pixel, proportional } from '@astryxdesign/core/Table';
+import { pixel, proportional, useTableSelection, useTableSelectionState } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Copy, Eye, EyeOff, LogIn, LogOut } from 'lucide-react';
 import {
-  addAttendance, createApiKey, deleteApiKey, deleteAttendance, getAttendanceStatus, getAttendanceSummary, listAllApiKeys, listApiKeys, listAttendance,
+  addAttendance, createApiKey, deleteApiKey, deleteAttendance, deleteAttendanceMany, getAttendanceStatus, getAttendanceSummary, listAllApiKeys, listApiKeys, listAttendance,
 } from '../api.js';
 import { useAuth } from '../components/AuthContext.jsx';
 import DataTable from '../components/DataTable.jsx';
@@ -219,6 +219,7 @@ export default function Attendance() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [selectedKeys, setSelectedKeys] = useState(() => new Set()); // id các lượt đang tick để xóa nhiều
 
   // Tải trạng thái, tổng hợp theo ngày và danh sách lượt
   const load = useCallback(() => {
@@ -249,6 +250,26 @@ export default function Attendance() {
     if (!ok) return;
     try { await deleteAttendance(record.id); toast.success('Đã xóa lượt chấm công'); load(); } catch (err) { toast.error(err.message); }
   }, [dialog, toast, load]);
+
+  // Hộp chọn từng dòng; đổi trang/số dòng thì bỏ chọn để không xóa nhầm lượt đang không nhìn thấy
+  const { selectionConfig, selectionState } = useTableSelectionState({ data: records.items, idKey: (r) => String(r.id), selectedKeys, setSelectedKeys });
+  const selectionPlugin = useTableSelection({ ...selectionConfig, getRowLabel: (r) => `${r.loai === 'vao' ? 'Vào' : 'Ra'} ${String(r.thoi_gian).slice(0, 16)}` });
+  useEffect(() => { setSelectedKeys(new Set()); }, [page, limit]);
+
+  // Xóa các lượt đang chọn sau khi xác nhận
+  const removeSelected = async () => {
+    const ids = [...selectedKeys].map(Number);
+    const ok = await dialog.confirm({ title: `Xóa ${ids.length} lượt chấm công`, message: `Xóa ${ids.length} lượt đã chọn? Không thể hoàn tác.`, confirmLabel: 'Xóa', danger: true });
+    if (!ok) return;
+    try {
+      const result = await deleteAttendanceMany(ids);
+      toast.success(`Đã xóa ${result.deleted} lượt chấm công`);
+      setSelectedKeys(new Set());
+      load();
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
 
   const summaryColumns = useMemo(() => [
     { key: 'ngay', header: 'Ngày', width: proportional(1, { minWidth: 120 }), renderCell: (d) => <span className="whitespace-nowrap tabular-nums">{dayOf(d.ngay)}</span> },
@@ -285,7 +306,14 @@ export default function Attendance() {
 
       <div className="flex flex-col gap-3">
         <Heading level={2}>Các lượt vào/ra</Heading>
-        <DataTable minWidth={720} data={records.items} columns={recordColumns} idKey="id" density="compact" isLoading={loading} emptyState={loading ? false : <EmptyState title="Chưa có lượt nào." isCompact />} />
+        {selectionState.hasSelection && (
+          <div className="flex flex-wrap items-center gap-3 rounded-[8px] border border-(--color-border) bg-(--color-background-muted) px-3 py-2">
+            <Text weight="medium">Đã chọn {selectionState.selectedCount} lượt</Text>
+            <Button label={`Xóa ${selectionState.selectedCount} lượt`} variant="destructive" size="sm" onClick={removeSelected} />
+            <Button label="Bỏ chọn" variant="ghost" size="sm" onClick={selectionState.clearSelection} />
+          </div>
+        )}
+        <DataTable minWidth={760} data={records.items} columns={recordColumns} idKey="id" density="compact" plugins={{ selection: selectionPlugin }} isLoading={loading} emptyState={loading ? false : <EmptyState title="Chưa có lượt nào." isCompact />} />
         <Pagination total={records.total} page={page} limit={limit} unit="lượt" onChangePage={setPage} onChangeLimit={(v) => { changeLimit(v); setPage(1); }} />
       </div>
 
