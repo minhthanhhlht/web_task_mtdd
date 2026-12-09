@@ -12,9 +12,11 @@ import { useAuth } from '../components/AuthContext.jsx';
 import ApiKeysPanel from '../components/ApiKeysPanel.jsx';
 import DataTable from '../components/DataTable.jsx';
 import { useDialog } from '../components/DialogContext.jsx';
+import Pagination from '../components/Pagination.jsx';
 import RowMenu from '../components/RowMenu.jsx';
 import { ErrorBox, Loading } from '../components/StateMessage.jsx';
 import { useToast } from '../components/Toast.jsx';
+import usePageSize from '../usePageSize.js';
 
 // Dung lượng dễ đọc: KB / MB
 function formatSize(bytes) {
@@ -30,6 +32,8 @@ function BackupSection() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
+  const [limit, changeLimit] = usePageSize();
+  const [page, setPage] = useState(1);
 
   // Tải danh sách bản sao lưu
   const load = useCallback(() => {
@@ -68,6 +72,11 @@ function BackupSection() {
     }
   }, [dialog, toast, load]);
 
+  // API trả hết danh sách nên phân trang ở trình duyệt; xóa bớt làm số trang giảm thì lùi về trang cuối còn có dữ liệu
+  const lastPage = Math.max(1, Math.ceil(items.length / limit));
+  useEffect(() => { if (page > lastPage) setPage(lastPage); }, [page, lastPage]);
+  const pageItems = items.slice((page - 1) * limit, page * limit);
+
   const columns = useMemo(() => [
     { key: 'ten', header: 'Tên file', width: proportional(1, { minWidth: 240 }), renderCell: (b) => <span className="block truncate" title={b.ten}>{b.ten}</span> },
     { key: 'tao_luc', header: 'Tạo lúc', width: pixel(210), renderCell: (b) => <span className="whitespace-nowrap tabular-nums">{b.tao_luc}</span> },
@@ -96,13 +105,14 @@ function BackupSection() {
       {loading && items.length === 0 && <Loading />}
       <DataTable
         minWidth={760}
-        data={items}
+        data={pageItems}
         columns={columns}
         idKey="ten"
         density="compact"
         isLoading={loading}
         emptyState={loading ? false : <EmptyState title="Chưa có bản sao lưu nào." isCompact />}
       />
+      <Pagination total={items.length} page={page} limit={limit} unit="bản" onChangePage={setPage} onChangeLimit={(v) => { changeLimit(v); setPage(1); }} />
     </div>
   );
 }

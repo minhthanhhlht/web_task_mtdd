@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Phân trang danh sách sao lưu ở trang Cài đặt
+
+- `Settings.jsx`: bảng bản sao lưu dùng `Pagination` (đơn vị "bản", chọn số dòng, mặc định 10) phân trang ở trình duyệt vì `GET /api/backups` trả hết; xóa bớt làm hết trang cuối thì tự lùi trang. Cập nhật mục 7.5 PROJECT_SPEC.md.
+
 ## 2026-12-09 — Chuyển khối "Kết nối từ bên ngoài (API)" sang Cài đặt, sửa ô "lần vào" bị lệch
 
 - Tách `ApiKeysPanel` thành `frontend/src/components/ApiKeysPanel.jsx` và đặt ở trang Cài đặt. Vì user thường cũng tự tạo API key của mình, trang Cài đặt giờ mở cho mọi tài khoản (menu không còn chỉ admin, route bỏ `RequireAdmin`); khối "Sao lưu dữ liệu" chỉ hiện với admin (API sao lưu vẫn 403 với user thường).
