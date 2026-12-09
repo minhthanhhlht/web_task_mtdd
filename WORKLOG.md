@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Thêm ô tìm kiếm cho danh sách API key
+
+- `ApiKeysPanel.jsx`: ô tìm lọc theo tên key, tiền tố khóa và chủ key (admin), lọc ở trình duyệt trước khi phân trang; đổi từ khóa thì về trang 1; không khớp thì báo "Không tìm thấy key nào.". Cập nhật mục 7.5 PROJECT_SPEC.md.
+
 ## 2026-12-09 — Phân trang danh sách API key
 
 - `ApiKeysPanel.jsx`: bảng API key dùng `Pagination` (đơn vị "key", mặc định 10, chọn số dòng) phân trang ở trình duyệt vì API trả hết; xóa key làm hết trang cuối thì tự lùi trang. Cập nhật mục 7.5 PROJECT_SPEC.md.

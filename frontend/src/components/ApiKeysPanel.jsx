@@ -32,6 +32,7 @@ export default function ApiKeysPanel() {
   const [created, setCreated] = useState(null); // key vừa tạo (chỉ hiện một lần)
   const [limit, changeLimit] = usePageSize();
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState(''); // từ khóa tìm theo tên key, tiền tố khóa, chủ key
   const endpoint = `${window.location.origin}/api/external/attendance`;
 
   const load = useCallback(() => {
@@ -41,9 +42,14 @@ export default function ApiKeysPanel() {
   useEffect(() => { load(); }, [load]);
 
   // API trả hết danh sách nên phân trang ở trình duyệt; xóa bớt làm hết trang cuối thì lùi về trang cuối còn dữ liệu
-  const lastPage = Math.max(1, Math.ceil(keys.length / limit));
+  const keyword = search.trim().toLowerCase();
+  const filtered = useMemo(
+    () => (keyword ? keys.filter((k) => [k.ten, k.tien_to, k.chu_so_huu].some((value) => String(value ?? '').toLowerCase().includes(keyword))) : keys),
+    [keys, keyword],
+  );
+  const lastPage = Math.max(1, Math.ceil(filtered.length / limit));
   useEffect(() => { if (page > lastPage) setPage(lastPage); }, [page, lastPage]);
-  const pageKeys = keys.slice((page - 1) * limit, page * limit);
+  const pageKeys = filtered.slice((page - 1) * limit, page * limit);
 
   const create = async () => {
     try {
@@ -123,10 +129,13 @@ export default function ApiKeysPanel() {
         </Banner>
       )}
 
+      <div className="min-w-48 sm:max-w-sm">
+        <TextInput label="Tìm key" isLabelHidden placeholder={isAdmin ? 'Tìm theo tên key, tiền tố khóa, chủ key' : 'Tìm theo tên key, tiền tố khóa'} startIcon="search" hasClear value={search} onChange={(value) => { setSearch(value); setPage(1); }} htmlName="tim_api_key" />
+      </div>
       <ErrorBox message={error} onRetry={load} />
       {loading && keys.length === 0 && <Loading />}
-      <DataTable minWidth={isAdmin ? 1250 : 760} data={pageKeys} columns={columns} idKey="id" density="compact" isLoading={loading} emptyState={loading ? false : <EmptyState title="Chưa có API key nào." isCompact />} />
-      <Pagination total={keys.length} page={page} limit={limit} unit="key" onChangePage={setPage} onChangeLimit={(v) => { changeLimit(v); setPage(1); }} />
+      <DataTable minWidth={isAdmin ? 1250 : 760} data={pageKeys} columns={columns} idKey="id" density="compact" isLoading={loading} emptyState={loading ? false : <EmptyState title={keyword ? 'Không tìm thấy key nào.' : 'Chưa có API key nào.'} isCompact />} />
+      <Pagination total={filtered.length} page={page} limit={limit} unit="key" onChangePage={setPage} onChangeLimit={(v) => { changeLimit(v); setPage(1); }} />
 
       <div className="flex flex-col gap-2 rounded-[8px] border border-(--color-border) bg-(--color-background-muted) p-4">
         <Text weight="semibold">Cách gọi</Text>
