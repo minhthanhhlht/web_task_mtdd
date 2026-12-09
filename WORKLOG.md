@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Tooltip chỉ còn thứ ngày và giờ vào/ra
+
+- Tooltip bỏ "Trong văn phòng", "Dư/Còn thiếu", "Lưu ý" (các thông tin này đã có trong ô ngày), và hai dòng khung giờ/nghỉ trưa. Chỉ còn thứ ngày và các giờ vào/ra. File đổi: `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.
+
 ## 2026-12-09 — Giờ ra dự kiến hiện thẳng trong ô, gọn tooltip
 
 - Giờ ra dự kiến của hôm nay chuyển từ tooltip ra thẳng ô ngày ("Dự kiến ra HH:mm" / "Có thể ra về ngay" / "Đã quá 17:30"). Tooltip bỏ hai dòng "Khung giờ: vào 07:30–08:30, ra 16:30–17:30" và "Nghỉ trưa 12:00–13:00 không tính". File đổi: `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.
