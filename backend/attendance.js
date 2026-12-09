@@ -135,6 +135,26 @@ function officeMinutes(from, to) {
   return Math.max(0, minutesBetween(from, to) - lunch);
 }
 
+// Cộng thêm phút vào 'YYYY-MM-DD HH:mm:ss' (giờ local), trả lại cùng định dạng
+function addMinutes(text, minutes) {
+  const d = new Date(text.replace(' ', 'T'));
+  d.setMinutes(d.getMinutes() + minutes);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+}
+
+// Thời điểm sớm nhất ra về để đủ 8 giờ khi đang ở văn phòng từ `open` (committed = số phút đã tích lũy ở các khoảng trước, đã trừ nghỉ trưa); null nếu đã đủ. Phần trùng nghỉ trưa 12:00-13:00 được cộng thêm vào thời gian phải ở.
+export function leaveTimeFor8h(open, committed) {
+  const remaining = REQUIRED_MINUTES - committed;
+  if (remaining <= 0) return null;
+  let end = addMinutes(open, remaining);
+  for (let i = 0; i < 3; i += 1) {
+    const next = addMinutes(open, remaining + minutesBetween(open, end) - officeMinutes(open, end));
+    if (next === end) break;
+    end = next;
+  }
+  return end;
+}
+
 // Kiểm tra giờ vào đầu / ra cuối của một ngày so với khung giờ quy định; trả danh sách chú thích và cờ sai_khung (vào/ra ngoài khung). Hôm nay đang ở công ty thì chưa xét giờ ra.
 function checkWindows(entry, stillIn) {
   const canh_bao = [];
@@ -191,7 +211,16 @@ function summarize(userId, from, to) {
       record.lap = record.loai === 'vao' ? before?.loai === 'vao' : after?.loai === 'ra';
     });
     const { canh_bao, sai_khung } = checkWindows(entry, stillIn);
-    return { ...rest, tong_phut: total, thieu_phut: Math.max(0, REQUIRED_MINUTES - total), du_phut: Math.max(0, total - REQUIRED_MINUTES), du_gio: total >= REQUIRED_MINUTES, canh_bao, sai_khung, dang_o_cong_ty: stillIn };
+    // Hôm nay còn ở văn phòng: giờ sớm nhất ra về để vừa đủ 8 giờ vừa trong khung ra (không sớm hơn 16:30)
+    let leave = {};
+    if (stillIn) {
+      const reached = leaveTimeFor8h(entry.open, entry.tong_phut);
+      const windowStart = `${entry.ngay} ${CHECK_OUT_WINDOW[0]}:00`;
+      const windowEnd = `${entry.ngay} ${CHECK_OUT_WINDOW[1]}:59`;
+      const earliest = reached && reached > windowStart ? reached : windowStart;
+      leave = { ra_som_nhat: earliest, ra_qua_han: earliest > windowEnd || now > windowEnd, co_the_ra_ngay: earliest <= now && now <= windowEnd };
+    }
+    return { ...rest, ...leave, tong_phut: total, thieu_phut: Math.max(0, REQUIRED_MINUTES - total), du_phut: Math.max(0, total - REQUIRED_MINUTES), du_gio: total >= REQUIRED_MINUTES, canh_bao, sai_khung, dang_o_cong_ty: stillIn };
   }).sort((a, b) => (a.ngay < b.ngay ? 1 : -1));
 }
 

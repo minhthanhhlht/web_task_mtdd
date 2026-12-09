@@ -2,6 +2,11 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Gợi ý giờ ra về để đủ 8 giờ trong tooltip hôm nay
+
+- Khi rê chuột vào ô hôm nay (đang ở công ty), tooltip thêm "Ra từ HH:mm là đủ 8 giờ" / "Có thể ra về ngay…" / cảnh báo nếu phải ở quá 17:30 hoặc đã quá 17:30. Giờ dự kiến = giờ vào hiện tại + số phút còn thiếu, cộng phần trùng nghỉ trưa 12:00-13:00, không sớm hơn 16:30 (khung ra).
+- Backend `attendance.js`: hàm `leaveTimeFor8h` (xuất ra để thử) và thêm `ra_som_nhat`, `ra_qua_han`, `co_the_ra_ngay` vào tổng hợp ngày hôm nay. Thử 6 ca đơn vị (vào 07:45 → 16:45; còn thiếu 6 phút từ 15:15 → 15:21; qua nghỉ trưa; đã đủ → null) đều đúng; kiểm tra tooltip ngày hôm nay trên giao diện (nhánh "đã quá 17:30").
+
 ## 2026-12-09 — Hiển thị cả thời gian dư so với 8 giờ
 
 - `summarize` trả thêm `du_phut`; ô ngày và tooltip ghi "Dư N phút" khi tổng trên 8 giờ, "Đủ 8 giờ" khi đúng 8 giờ, "Thiếu N phút" khi thiếu. Thử với ví dụ người dùng (vào 07:45/07:47, ra 14:00, vào 14:01/14:30, ra 15:00, vào 15:15, ra 17:00/17:05) → 484 phút, dư 4 phút, 3 lần vào, ra cuối 17:05.

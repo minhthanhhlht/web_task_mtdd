@@ -49,6 +49,19 @@ function overtimeText(entry, long = false) {
   return `${long ? 'Còn thiếu' : 'Thiếu'} ${formatMinutes(entry.thieu_phut)}`;
 }
 
+// Gợi ý giờ ra về cho hôm nay (đang ở công ty): giờ sớm nhất ra để đủ 8 giờ và vẫn trong khung ra 16:30-17:30
+function LeaveHint({ entry }) {
+  const hmOf = (value) => String(value).slice(11, 16);
+  return (
+    <div className="mt-0.5 flex flex-col gap-0.5 border-t border-current/30 pt-1 font-medium">
+      {entry.co_the_ra_ngay
+        ? <div>Có thể ra về ngay: đã đủ 8 giờ, trong khung giờ ra</div>
+        : !entry.ra_qua_han && <div>Ra từ {hmOf(entry.ra_som_nhat)} là đủ 8 giờ</div>}
+      {entry.ra_qua_han && <div>{entry.ra_som_nhat && hmOf(entry.ra_som_nhat) > '17:30' ? `Cần ở đến ${hmOf(entry.ra_som_nhat)} mới đủ 8 giờ` : 'Đã quá 17:30'}: ra về sẽ ngoài khung giờ (báo đỏ)</div>}
+    </div>
+  );
+}
+
 // Nội dung hộp gợi ý khi rê chuột: từng lượt vào/ra trong ngày
 function DayTooltip({ entry, title }) {
   return (
@@ -63,6 +76,7 @@ function DayTooltip({ entry, title }) {
       ))}
       <div className="tabular-nums">Trong văn phòng: {formatMinutes(entry.tong_phut)}</div>
       <div className="tabular-nums">{overtimeText(entry, true)}</div>
+      {entry.dang_o_cong_ty && <LeaveHint entry={entry} />}
       {entry.canh_bao.map((note) => <div key={note} className="font-medium">Lưu ý: {note}</div>)}
       <div className="opacity-70">Khung giờ: vào 07:30–08:30, ra 16:30–17:30</div>
       <div className="opacity-70">Nghỉ trưa 12:00–13:00 không tính</div>
