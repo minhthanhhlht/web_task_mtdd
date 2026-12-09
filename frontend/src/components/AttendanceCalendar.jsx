@@ -93,6 +93,7 @@ function DayCell({ entry, day, month, year, isToday, title }) {
             <span className="whitespace-nowrap text-[11px]">lần vào</span>
           </div>
           <div className="min-w-0 text-xs leading-tight">
+            <div className="tabular-nums">Trong văn phòng</div>
             <div className="font-medium tabular-nums">{formatMinutes(entry.tong_phut)}</div>
             <div className="tabular-nums">{overtimeText(entry)}</div>
             {entry.dang_o_cong_ty && <div className="font-medium">{leaveHintText(entry)}</div>}
