@@ -167,7 +167,7 @@ export function leaveTimeFor8h(open, committed) {
 }
 
 // Kiểm tra giờ vào đầu / ra cuối của một ngày: vào muộn (sau 08:30) hoặc ra sớm (trước 16:30) thì trả chú thích và cờ sai_khung. Hôm nay đang ở công ty thì chưa xét giờ ra.
-function checkWindows(entry, stillIn) {
+function checkWindows(entry, stillIn, beforeCutoff) {
   const canh_bao = [];
   let sai_khung = false;
   // Chữ hiển thị đủ giây; so khung giờ vẫn theo giờ:phút
@@ -182,7 +182,8 @@ function checkWindows(entry, stillIn) {
   if (entry.luot[entry.luot.length - 1].loai === 'ra') {
     const t = hm(entry.ra_cuoi);
     // Chỉ ra sớm (trước 16:30) mới đỏ; ra muộn sau 17:30 không sao
-    if (t < CHECK_OUT_WINDOW[0]) { canh_bao.push(`Ra sớm ${hms(entry.ra_cuoi)}`); sai_khung = true; }
+    // Hôm nay chưa tới 16:30 thì lần ra có thể chỉ là ra ngoài giữa ngày, chưa coi là về sớm
+    if (t < CHECK_OUT_WINDOW[0] && !beforeCutoff) { canh_bao.push(`Ra sớm ${hms(entry.ra_cuoi)}`); sai_khung = true; }
   } else if (!stillIn) canh_bao.push('Thiếu lượt ra');
   return { canh_bao, sai_khung };
 }
@@ -225,7 +226,9 @@ function summarize(userId, from, to) {
       const after = entry.luot[index + 1];
       record.lap = record.loai === 'vao' ? before?.loai === 'vao' : after?.loai === 'ra';
     });
-    const { canh_bao, sai_khung } = checkWindows(entry, stillIn);
+    // Hôm nay mà chưa tới 16:30: chưa đủ 8 giờ cũng chưa đỏ (còn thời gian để bù)
+    const beforeCutoff = entry.ngay === today && now.slice(11, 16) < CHECK_OUT_WINDOW[0];
+    const { canh_bao, sai_khung } = checkWindows(entry, stillIn, beforeCutoff);
     // Hôm nay: giờ sớm nhất ra về để vừa đủ 8 giờ (cộng vài phút đệm) vừa trong khung ra (không sớm hơn 16:30).
     // Đang ra ngoài giữa ngày mà chưa đủ giờ thì tính như thể vào lại ngay bây giờ, nên giờ dự kiến lùi dần theo thời gian ra ngoài (như app gốc)
     let leave = {};
@@ -238,7 +241,7 @@ function summarize(userId, from, to) {
       const earliest = buffered && buffered > windowStart ? buffered : windowStart;
       leave = { ra_som_nhat: earliest, ra_qua_han: earliest > windowEnd || now > windowEnd, co_the_ra_ngay: stillIn && earliest <= now && now <= windowEnd };
     }
-    return { ...rest, ...leave, tong_phut: total, thieu_phut: Math.max(0, REQUIRED_MINUTES - total), du_phut: Math.max(0, total - REQUIRED_MINUTES), du_gio: total >= REQUIRED_MINUTES, canh_bao, sai_khung, dang_o_cong_ty: stillIn };
+    return { ...rest, ...leave, tong_phut: total, thieu_phut: Math.max(0, REQUIRED_MINUTES - total), du_phut: Math.max(0, total - REQUIRED_MINUTES), du_gio: total >= REQUIRED_MINUTES, canh_bao, sai_khung, chua_den_han: beforeCutoff && total < REQUIRED_MINUTES, dang_o_cong_ty: stillIn };
   }).sort((a, b) => (a.ngay < b.ngay ? 1 : -1));
 }
 

@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Chấm công: hôm nay chưa tới 16:30 thì chưa tính là về sớm / chưa đủ giờ
+
+- Trước 16:30 một lần ra ngoài giữa ngày không còn báo "Ra sớm" và ô hôm nay chưa đỏ khi chưa đủ 8 giờ (xanh dương, trường mới `chua_den_han`); quá 16:30 mà vẫn chưa đủ 8 giờ mới đỏ. Ngày đã qua giữ nguyên. File đổi: `backend/attendance.js`, `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.
+
 ## 2026-12-09 — Chấm công: chỉ vào muộn và ra sớm mới báo đỏ
 
 - Theo yêu cầu: sau 08:30 mới vào là "đến muộn", trước 16:30 đã ra là "về sớm" thì ngày đó đỏ kèm chú thích. Vào sớm trước 07:30 và ra muộn sau 17:30 không còn đỏ (giờ làm vẫn tính từ 07:30). Chú giải màu đỏ đổi tương ứng. Dòng "Đã quá 17:30" của giờ ra dự kiến giữ nguyên (chỉ là thông tin). File đổi: `backend/attendance.js`, `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.

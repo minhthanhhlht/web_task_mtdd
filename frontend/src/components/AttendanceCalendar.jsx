@@ -18,7 +18,7 @@ const WEEKDAYS = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sá
 const TONES = {
   done: { label: 'Đủ 8 giờ trong văn phòng', head: 'bg-(--color-success) text-(--color-on-success)', body: 'bg-(--color-success-muted) text-(--color-on-success-muted)' },
   short: { label: 'Chưa đủ 8 giờ, vào muộn (sau 08:30) hoặc ra sớm (trước 16:30)', head: 'bg-(--color-error) text-(--color-on-error)', body: 'bg-(--color-error-muted) text-(--color-on-error-muted)' },
-  inside: { label: 'Đang ở công ty, chưa đủ giờ', head: 'bg-(--color-accent) text-(--color-on-accent)', body: 'bg-(--color-background-surface) text-(--color-text-primary)' },
+  inside: { label: 'Hôm nay chưa đủ giờ (đang ở công ty hoặc chưa tới 16:30)', head: 'bg-(--color-accent) text-(--color-on-accent)', body: 'bg-(--color-background-surface) text-(--color-text-primary)' },
 };
 
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -44,11 +44,11 @@ function BoldTimes({ text }) {
 // 405 phút → "6g45" (dùng cho ô gọn trên điện thoại)
 const shortMinutes = (total) => (total >= 60 ? `${Math.floor(total / 60)}g${pad2(total % 60)}` : `${total}p`);
 
-// Loại của một ngày: vào/ra ngoài khung giờ thì đỏ; đủ 8 giờ thì xanh; chưa đủ thì đỏ (riêng hôm nay đang ở công ty thì xanh dương vì còn đang bù giờ)
+// Loại của một ngày: đến muộn / về sớm thì đỏ; đủ 8 giờ thì xanh; chưa đủ thì đỏ (riêng hôm nay đang ở công ty, hoặc chưa tới 16:30, thì xanh dương vì còn đang bù giờ)
 function toneOf(entry) {
   if (entry.sai_khung) return 'short';
   if (entry.du_gio) return 'done';
-  return entry.dang_o_cong_ty ? 'inside' : 'short';
+  return entry.dang_o_cong_ty || entry.chua_den_han ? 'inside' : 'short';
 }
 
 // Chữ so với 8 giờ: dư bao nhiêu phút, đủ đúng 8 giờ, hoặc thiếu bao nhiêu phút
