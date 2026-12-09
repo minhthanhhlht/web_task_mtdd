@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Dòng "Dự kiến ra" in đậm cả dòng
+
+- Dòng giờ ra dự kiến ("Dự kiến ra HH:mm:ss", "Có thể ra về ngay", "Đã quá 17:30") in đậm toàn dòng theo yêu cầu; các dòng khác vẫn chỉ đậm phần số giờ giấc. File đổi: `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.
+
 ## 2026-12-09 — In đậm riêng phần số giờ giấc ở ô ngày chấm công
 
 - Ô ngày (và thẻ chi tiết trên điện thoại): chỉ phần số giờ/phút/giờ:phút:giây được in đậm (component `BoldTimes`), còn chữ như "Thiếu", "Dư", "Dự kiến ra", "Vào muộn", "Đã quá" và nhãn "Trong văn phòng" để thường (bản đầu in đậm cả dòng, người dùng chỉnh lại). File đổi: `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.

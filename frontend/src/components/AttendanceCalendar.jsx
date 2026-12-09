@@ -106,7 +106,7 @@ function DayCell({ entry, day, month, year, isToday, title, showRuns = false }) 
             <div className="tabular-nums">Trong văn phòng</div>
             <div className="tabular-nums"><BoldTimes text={formatMinutes(entry.tong_phut)} /></div>
             <div className="tabular-nums"><BoldTimes text={overtimeText(entry)} /></div>
-            {entry.dang_o_cong_ty && <div className="tabular-nums"><BoldTimes text={leaveHintText(entry)} /></div>}
+            {entry.dang_o_cong_ty && <div className="font-bold tabular-nums">{leaveHintText(entry)}</div>}
             {entry.canh_bao.length > 0 && <div className="tabular-nums"><BoldTimes text={entry.canh_bao.join(' · ')} /></div>}
           </div>
         </div>
