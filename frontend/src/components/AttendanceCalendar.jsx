@@ -91,13 +91,17 @@ function DayTooltip({ entry, title }) {
 
 // Một ô ngày có dữ liệu
 // showRuns: màn hẹp (không có rê chuột) thì liệt kê luôn từng lượt vào/ra ngay trong thẻ
-function DayCell({ entry, day, month, year, isToday, title, showRuns = false }) {
+function DayCell({ entry, day, month, year, isToday, title, showRuns = false, selected = false, onSelect }) {
   const tone = TONES[toneOf(entry)];
   return (
     <Tooltip content={<DayTooltip entry={entry} title={title} />} placement="above" delay={100}>
       <div
         tabIndex={0}
-        className={`flex min-h-[92px] cursor-default flex-col overflow-hidden rounded-[8px] border border-(--color-border) outline-none focus-visible:ring-2 focus-visible:ring-(--color-accent) ${isToday ? 'ring-2 ring-(--color-accent)' : ''}`}
+        role={onSelect ? 'button' : undefined}
+        aria-pressed={onSelect ? selected : undefined}
+        onClick={onSelect}
+        onKeyDown={onSelect ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(); } } : undefined}
+        className={`flex min-h-[92px] ${onSelect ? 'cursor-pointer' : 'cursor-default'} flex-col overflow-hidden rounded-[8px] border border-(--color-border) outline-none focus-visible:ring-2 focus-visible:ring-(--color-accent) ${isToday || selected ? 'ring-2 ring-(--color-accent)' : ''}`}
         aria-label={`${title}: ${entry.luot.length} lượt`}
       >
         <div className={`flex items-center justify-between gap-1 px-2 py-1 text-xs font-medium tabular-nums ${tone.head}`}>
@@ -158,12 +162,14 @@ function CompactCell({ entry, day, isToday, selected, onSelect }) {
   );
 }
 
-// Ô ngày không có dữ liệu (hoặc ngày của tháng khác)
-function EmptyCell({ day, faded, isToday }) {
+// Ô ngày không có dữ liệu (hoặc ngày của tháng khác); ngày trong tháng vẫn bấm chọn được để xem "chưa có lượt nào"
+function EmptyCell({ day, faded, isToday, selected, onSelect }) {
+  const className = `flex min-h-[56px] w-full flex-col rounded-[6px] border border-(--color-border) bg-(--color-background-muted) px-1 py-0.5 text-left text-[11px] md:min-h-[92px] md:rounded-[8px] md:px-2 md:py-1 md:text-xs tabular-nums ${isToday || selected ? 'ring-2 ring-(--color-accent)' : ''} ${faded ? 'opacity-50' : ''}`;
+  if (!onSelect) return <div className={className}><span className="text-(--color-text-secondary)">{day}</span></div>;
   return (
-    <div className={`flex min-h-[56px] flex-col rounded-[6px] border border-(--color-border) bg-(--color-background-muted) px-1 py-0.5 text-[11px] md:min-h-[92px] md:rounded-[8px] md:px-2 md:py-1 md:text-xs tabular-nums ${isToday ? 'ring-2 ring-(--color-accent)' : ''} ${faded ? 'opacity-50' : ''}`}>
+    <button type="button" onClick={onSelect} aria-pressed={selected} aria-label={`Ngày ${day}, chưa có lượt`} className={`${className} cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-(--color-accent)`}>
       <span className="text-(--color-text-secondary)">{day}</span>
-    </div>
+    </button>
   );
 }
 
@@ -216,7 +222,7 @@ export default function AttendanceCalendar({ reloadKey }) {
             <Text color="secondary" display="inline">{tone.label}</Text>
           </span>
         ))}
-        <Text color="secondary" display="inline">Giờ trong văn phòng = các khoảng vào→ra, trừ nghỉ trưa 12:00–13:00. Rê chuột vào ngày (điện thoại: bấm vào ngày) để xem từng lượt.</Text>
+        <Text color="secondary" display="inline">Giờ trong văn phòng = các khoảng vào→ra, trừ nghỉ trưa 12:00–13:00. Bấm vào một ngày để xem từng lượt vào/ra (máy tính: rê chuột cũng thấy nhanh).</Text>
       </div>
 
       <ErrorBox message={error} />
@@ -230,21 +236,23 @@ export default function AttendanceCalendar({ reloadKey }) {
             const entry = byDay.get(key);
             const weekday = WEEKDAYS[index % 7];
             const title = `${weekday}, ${pad2(day)}/${pad2(month + 1)}/${year}`;
-            if (!entry) return <EmptyCell key={key} day={pad2(day)} isToday={key === todayKey} />;
+            if (!entry) return <EmptyCell key={key} day={pad2(day)} isToday={key === todayKey} selected={selected === key} onSelect={() => setSelected(key)} />;
             return (
               <div key={key} className="min-w-0">
-                {/* Màn rộng: ô đầy đủ có tooltip; màn hẹp: ô gọn bấm để xem chi tiết */}
-                <div className="hidden md:block"><DayCell entry={entry} day={day} month={month} year={year} isToday={key === todayKey} title={title} /></div>
+                {/* Màn rộng: ô đầy đủ có tooltip, bấm để xem chi tiết; màn hẹp: ô gọn bấm để xem chi tiết */}
+                <div className="hidden md:block"><DayCell entry={entry} day={day} month={month} year={year} isToday={key === todayKey} title={title} selected={selected === key} onSelect={() => setSelected(key)} /></div>
                 <div className="md:hidden"><CompactCell entry={entry} day={day} isToday={key === todayKey} selected={selected === key} onSelect={() => setSelected(key)} /></div>
               </div>
             );
           })}
         </div>
       </div>
-      {/* Màn hẹp: chi tiết ngày đang chọn (có liệt kê từng lượt vào/ra) */}
-      {byDay.get(selected) && (
-        <div className="md:hidden">
-          <DayCell entry={byDay.get(selected)} day={Number(selected.slice(8, 10))} month={month} year={year} isToday={selected === todayKey} showRuns title={`${WEEKDAYS[(offset + Number(selected.slice(8, 10)) - 1) % 7]}, ${selected.slice(8, 10)}/${selected.slice(5, 7)}/${selected.slice(0, 4)}`} />
+      {/* Chi tiết ngày đang chọn (có liệt kê từng lượt vào/ra); chỉ hiện khi ngày đó thuộc tháng đang xem */}
+      {selected.startsWith(`${year}-${pad2(month + 1)}-`) && (
+        <div className="md:max-w-md">
+          {byDay.get(selected)
+            ? <DayCell entry={byDay.get(selected)} day={Number(selected.slice(8, 10))} month={month} year={year} isToday={selected === todayKey} showRuns title={`${WEEKDAYS[(offset + Number(selected.slice(8, 10)) - 1) % 7]}, ${selected.slice(8, 10)}/${selected.slice(5, 7)}/${selected.slice(0, 4)}`} />
+            : <Text color="secondary">Ngày {selected.slice(8, 10)}/{selected.slice(5, 7)}/{selected.slice(0, 4)} chưa có lượt chấm công nào.</Text>}
         </div>
       )}
     </div>

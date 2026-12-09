@@ -2,6 +2,11 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-10 — Bấm chọn ngày trên lịch chấm công để xem từng lượt vào/ra
+
+- `AttendanceCalendar.jsx`: ô ngày ở màn lớn (trước chỉ rê chuột mới thấy Tooltip) giờ bấm được (`role="button"`, `aria-pressed`, Enter/Space, viền nổi khi chọn); ô ngày trống cũng bấm được. Chi tiết ngày được chọn hiện dưới lịch ở mọi cỡ màn (ngày không có dữ liệu: "Ngày dd/mm/yyyy chưa có lượt chấm công nào."). Không đổi công thức tính giờ.
+- Chạy thử bằng harness cục bộ: bấm ngày 02/12 hiện đủ 4 lượt vào/ra, ngày trống hiện câu báo; build đạt.
+
 ## 2026-12-10 — Thêm file công thức tính giờ chấm công
 
 - Thêm `cong-thuc-cham-cong.md`: mô tả đầy đủ công thức tính giờ của dự án (hằng số, làm tròn từ 07:30, trừ nghỉ trưa, quên quẹt ra, giờ ra dự kiến, màu ô, nghỉ phép, ví dụ đã chạy, so sánh với app Office Check-in, giới hạn). Chỉ thêm tài liệu, không đổi mã nên không cần deploy. File `cong-thuc-tinh-gio.md` (phân tích app của người dùng) không đưa vào git.
