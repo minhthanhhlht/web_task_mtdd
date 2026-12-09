@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-10 — Thêm file công thức tính giờ chấm công
+
+- Thêm `cong-thuc-cham-cong.md`: mô tả đầy đủ công thức tính giờ của dự án (hằng số, làm tròn từ 07:30, trừ nghỉ trưa, quên quẹt ra, giờ ra dự kiến, màu ô, nghỉ phép, ví dụ đã chạy, so sánh với app Office Check-in, giới hạn). Chỉ thêm tài liệu, không đổi mã nên không cần deploy. File `cong-thuc-tinh-gio.md` (phân tích app của người dùng) không đưa vào git.
+
 ## 2026-12-10 — Ghi ngày nghỉ phép (cả ngày / buổi sáng / buổi chiều)
 
 - Hệ thống trước đây không biết ngày nghỉ nên nghỉ nửa ngày bị tô vàng cam/đỏ và tự tính giờ ra sai. Thêm bảng `ngay_nghi` (`schema.sql`), API `GET/POST /api/attendance/leave`, `DELETE /api/attendance/leave/:id`, và form "Ghi ngày nghỉ phép" ở trang Chấm công. Theo quy định người dùng đưa: nghỉ nửa ngày chỉ cần 4 giờ; nghỉ chiều (làm sáng) giờ ra dự kiến = giờ vào + 4 giờ; nghỉ sáng (làm chiều) = 13:00 + 4 giờ; nghỉ cả ngày không bị tính thiếu giờ. `summarize` dùng `yeu_cau_phut` thay hằng 480, trả thêm `nghi`, `yeu_cau_phut`; ngày nghỉ không có lượt vẫn hiện trên lịch.
