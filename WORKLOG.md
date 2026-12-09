@@ -2,6 +2,12 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Áp dụng quy định 8 giờ trong văn phòng vào lịch chấm công
+
+- Quy định: vào 07:30-08:30, ra 16:30-17:30; đủ 8 giờ trong văn phòng, trừ nghỉ trưa 12:00-13:00; ra ngoài bao lâu phải ở lại bù bấy lâu (nên chỉ cần tổng vào→ra đủ 480 phút). Đủ thì ô xanh, chưa đủ thì đỏ (ghi "Thiếu …"), hôm nay đang ở công ty mà chưa đủ giờ thì xanh dương; ngoài khung giờ vào/ra chỉ nhắc trong tooltip.
+- Backend `attendance.js`: `summarize` trừ phần trùng 12:00-13:00 (`officeMinutes`), thêm `thieu_phut`, `du_gio`. Frontend `AttendanceCalendar.jsx`: màu, ô, tooltip, dòng tổng "N ngày đủ giờ · M ngày chưa đủ".
+- Thử bằng server tạm với DB tạm: 08:30-12:00 + 13:00-17:30 = 480 (xanh); 08:00-17:00 = 480 (xanh); 08:30-17:00 = 450 (đỏ, thiếu 30); 08:00-12:30 + 12:45-17:45 = 525; chỉ có "ra" = 0 (đỏ); hôm nay đang ở công ty tính tới hiện tại.
+
 ## 2026-12-09 — Lịch chấm công theo tháng, rê chuột xem từng lượt
 
 - Thay bảng "Tổng hợp theo ngày" bằng lịch tháng (`frontend/src/components/AttendanceCalendar.jsx`) theo mẫu người dùng đưa: lưới thứ Hai → Chủ nhật, mỗi ngày hiện giờ vào đầu – ra cuối, số lần vào, tổng thời gian, tô xanh/cam/xanh dương theo trạng thái; rê chuột vào ngày hiện Tooltip các lượt Vào/Ra.
