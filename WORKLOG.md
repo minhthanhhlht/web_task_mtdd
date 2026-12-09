@@ -2,6 +2,11 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Chấm công: tính từ 07:30, đệm 3 phút, giờ ra dự kiến cả khi đang ra ngoài
+
+- So với công thức của app Office Check-in (file `cong-thuc-tinh-gio.md`, chưa kiểm chứng) và theo lựa chọn của người dùng: (1) vào sớm hơn 07:30 vào thứ Hai–thứ Sáu thì thời gian ở văn phòng tính từ 07:30 (giờ vào thật vẫn hiển thị và vẫn báo đỏ "Vào sớm"); (2) giờ ra dự kiến cộng thêm 3 phút đệm (`LEAVE_BUFFER_MINUTES`, app gốc là 5), không đổi ngưỡng 8 giờ để tính dư/thiếu; (3) hôm nay đang ra ngoài giữa ngày mà chưa đủ 8 giờ thì vẫn hiện giờ dự kiến, tính như vào lại ngay bây giờ nên lùi dần theo thời gian ở ngoài ("Vào lại ngay: Dự kiến ra HH:mm:ss"). File đổi: `backend/attendance.js` (`countedStart`, `awayToday`), `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.
+- Thử bằng server tạm có đồng hồ giả: ví dụ của app (vào 07:10, ra ngoài 11:50–13:10, lúc 15:00) ra 16:53:00 (app: 16:50 chuẩn); đang ở ngoài từ 14:00 lúc 15:00 ra 17:48:00 (quá 17:30).
+
 ## 2026-12-09 — Dòng "Dự kiến ra" in đậm cả dòng
 
 - Dòng giờ ra dự kiến ("Dự kiến ra HH:mm:ss", "Có thể ra về ngay", "Đã quá 17:30") in đậm toàn dòng theo yêu cầu; các dòng khác vẫn chỉ đậm phần số giờ giấc. File đổi: `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.

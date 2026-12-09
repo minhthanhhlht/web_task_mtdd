@@ -124,6 +124,17 @@ const LUNCH_END = '13:00:00';
 const CHECK_IN_WINDOW = ['07:30', '08:30'];
 const CHECK_OUT_WINDOW = ['16:30', '17:30'];
 
+// Vào sớm hơn 07:30 (thứ Hai-thứ Sáu) thì tính giờ làm từ 07:30, như app Office Check-in; giờ vào thật vẫn được giữ để hiển thị và báo "Vào sớm"
+const COUNT_FROM = '07:30:00';
+// Cộng thêm vài phút đệm vào giờ ra dự kiến (app gốc cộng 5 phút; ở đây 3 phút)
+const LEAVE_BUFFER_MINUTES = 3;
+function countedStart(time) {
+  const day = time.slice(0, 10);
+  const weekday = new Date(`${day}T00:00:00`).getDay();
+  const start = `${day} ${COUNT_FROM}`;
+  return weekday >= 1 && weekday <= 5 && time < start ? start : time;
+}
+
 // Số phút ở văn phòng của một lượt vào→ra (cùng ngày) sau khi trừ phần trùng giờ nghỉ trưa
 function officeMinutes(from, to) {
   const day = from.slice(0, 10);
@@ -191,7 +202,7 @@ function summarize(userId, from, to) {
       if (previous === 'vao') continue;
       entry.so_lan_vao += 1;
       if (!entry.vao_dau) entry.vao_dau = row.thoi_gian;
-      entry.open = row.thoi_gian;
+      entry.open = countedStart(row.thoi_gian);
     } else if (previous === 'ra') {
       // Lần ra tiếp theo trong chuỗi: kéo dài khoảng vào→ra tới lần ra này (nếu chuỗi bắt đầu từ một lần vào hợp lệ)
       if (entry.extendable) entry.tong_phut += officeMinutes(entry.ra_cuoi, row.thoi_gian);
@@ -213,14 +224,17 @@ function summarize(userId, from, to) {
       record.lap = record.loai === 'vao' ? before?.loai === 'vao' : after?.loai === 'ra';
     });
     const { canh_bao, sai_khung } = checkWindows(entry, stillIn);
-    // Hôm nay còn ở văn phòng: giờ sớm nhất ra về để vừa đủ 8 giờ vừa trong khung ra (không sớm hơn 16:30)
+    // Hôm nay: giờ sớm nhất ra về để vừa đủ 8 giờ (cộng vài phút đệm) vừa trong khung ra (không sớm hơn 16:30).
+    // Đang ra ngoài giữa ngày mà chưa đủ giờ thì tính như thể vào lại ngay bây giờ, nên giờ dự kiến lùi dần theo thời gian ra ngoài (như app gốc)
     let leave = {};
-    if (stillIn) {
-      const reached = leaveTimeFor8h(entry.open, entry.tong_phut);
+    const awayToday = !stillIn && entry.ngay === today && entry.luot[entry.luot.length - 1].loai === 'ra' && total < REQUIRED_MINUTES;
+    if (stillIn || awayToday) {
+      const reached = stillIn ? leaveTimeFor8h(entry.open, entry.tong_phut) : leaveTimeFor8h(now, total);
+      const buffered = reached ? addMinutes(reached, LEAVE_BUFFER_MINUTES) : null;
       const windowStart = `${entry.ngay} ${CHECK_OUT_WINDOW[0]}:00`;
       const windowEnd = `${entry.ngay} ${CHECK_OUT_WINDOW[1]}:59`;
-      const earliest = reached && reached > windowStart ? reached : windowStart;
-      leave = { ra_som_nhat: earliest, ra_qua_han: earliest > windowEnd || now > windowEnd, co_the_ra_ngay: earliest <= now && now <= windowEnd };
+      const earliest = buffered && buffered > windowStart ? buffered : windowStart;
+      leave = { ra_som_nhat: earliest, ra_qua_han: earliest > windowEnd || now > windowEnd, co_the_ra_ngay: stillIn && earliest <= now && now <= windowEnd };
     }
     return { ...rest, ...leave, tong_phut: total, thieu_phut: Math.max(0, REQUIRED_MINUTES - total), du_phut: Math.max(0, total - REQUIRED_MINUTES), du_gio: total >= REQUIRED_MINUTES, canh_bao, sai_khung, dang_o_cong_ty: stillIn };
   }).sort((a, b) => (a.ngay < b.ngay ? 1 : -1));

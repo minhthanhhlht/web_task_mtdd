@@ -58,12 +58,14 @@ function overtimeText(entry) {
   return `Thiếu ${formatMinutes(entry.thieu_phut)}`;
 }
 
-// Chữ giờ ra về dự kiến cho hôm nay (đang ở công ty): giờ sớm nhất ra để đủ 8 giờ và vẫn trong khung ra 16:30-17:30
+// Chữ giờ ra về dự kiến cho hôm nay: giờ sớm nhất ra để đủ 8 giờ và vẫn trong khung ra 16:30-17:30; đang ra ngoài thì tính như vào lại ngay bây giờ
 function leaveHintText(entry) {
   if (entry.co_the_ra_ngay) return 'Có thể ra về ngay';
   const time = String(entry.ra_som_nhat).slice(11, 19);
-  if (!entry.ra_qua_han) return `Dự kiến ra ${time}`;
-  return time.slice(0, 5) > '17:30' ? `Dự kiến ra ${time} (quá 17:30)` : 'Đã quá 17:30';
+  const over = time.slice(0, 5) > '17:30';
+  if (entry.ra_qua_han && !over) return 'Đã quá 17:30';
+  const text = `Dự kiến ra ${time}${entry.ra_qua_han ? ' (quá 17:30)' : ''}`;
+  return entry.dang_o_cong_ty ? text : `Vào lại ngay: ${text}`;
 }
 
 // Nội dung hộp gợi ý khi rê chuột: chỉ thứ ngày và các giờ vào/ra trong ngày (thông tin còn lại hiện ngay trong ô)
@@ -106,7 +108,7 @@ function DayCell({ entry, day, month, year, isToday, title, showRuns = false }) 
             <div className="tabular-nums">Trong văn phòng</div>
             <div className="tabular-nums"><BoldTimes text={formatMinutes(entry.tong_phut)} /></div>
             <div className="tabular-nums"><BoldTimes text={overtimeText(entry)} /></div>
-            {entry.dang_o_cong_ty && <div className="font-bold tabular-nums">{leaveHintText(entry)}</div>}
+            {entry.ra_som_nhat && <div className="font-bold tabular-nums">{leaveHintText(entry)}</div>}
             {entry.canh_bao.length > 0 && <div className="tabular-nums"><BoldTimes text={entry.canh_bao.join(' · ')} /></div>}
           </div>
         </div>
