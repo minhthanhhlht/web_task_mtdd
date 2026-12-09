@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Bấm logo ở menu bên về trang chủ
+
+- Logo và chữ "Quản lý task" ở đầu menu bên trước đây không bấm được; nay là liên kết (`Link` của react-router, `aria-label` "Về trang chủ (Đang xử lý)") dẫn về `/`. File đổi: `App.jsx`, `PROJECT_SPEC.md`.
+
 ## 2026-12-09 — Lịch chấm công dùng được trên điện thoại
 
 - Lưới lịch 7 cột bị ép nhỏ trên màn hẹp. Người dùng muốn giữ lịch theo tháng nên dưới 768px (`md`) vẫn là lưới 7 cột nhưng ô gọn (số ngày + tổng giờ dạng `6g45`, tô màu như cũ); bấm vào một ngày thì chi tiết ngày đó (có từng lượt vào/ra, vì điện thoại không rê chuột được) hiện ngay dưới lịch, mặc định là hôm nay. Từ 768px trở lên vẫn là ô đầy đủ có tooltip. File đổi: `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`. Thử ở khung 390px (giả lập điện thoại), không tràn ngang, bấm ngày hiện đúng chi tiết.

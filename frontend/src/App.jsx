@@ -1,5 +1,5 @@
 // Khung ứng dụng: AppShell của Astryx (menu bên tự chuyển thành ngăn kéo trên màn hẹp) và các route.
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from '@astryxdesign/core/AppShell';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
@@ -58,7 +58,7 @@ export default function App() {
   const sideNav = (
     <SideNav
       aria-label="Menu chính"
-      header={<div className="flex min-w-0 items-center gap-1 px-2 py-2"><Logo height={34} /><Text weight="semibold" className="whitespace-nowrap">Quản lý task</Text></div>}
+      header={<Link to="/" aria-label="Về trang chủ (Đang xử lý)" className="flex min-w-0 items-center gap-1 px-2 py-2 no-underline text-inherit"><Logo height={34} /><Text weight="semibold" className="whitespace-nowrap">Quản lý task</Text></Link>}
       footer={(
         <div className="flex flex-col gap-2 p-2">
           <SideNavItem label="Xuất CSV" icon={<Icon icon={Download} />} onClick={() => window.location.assign(EXPORT_URL)} />

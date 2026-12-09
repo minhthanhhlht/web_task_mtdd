@@ -511,7 +511,7 @@ Ghi **trong cùng transaction** với thay đổi; chỉ ghi khi giá trị th�
 
 ### 7.5 Khung ứng dụng (`App.jsx`) và các trang
 
-> **Cập nhật Astryx:** khung là `AppShell` + `SideNav`/`SideNavItem` (header "Quản lý task", mục menu như bảng dưới, chấm đỏ số task chưa cập nhật là `Badge` error, chân menu: Xuất CSV, người dùng + badge admin, nút Đăng xuất). Màn dưới breakpoint của Astryx tự đổi sang ngăn kéo (không còn tự viết ngưỡng 1024px). Các mô tả màu/lớp Tailwind cũ trong mục này (như `bg-blue-600`) không còn áp dụng; hình thức theo mục 7.6.
+> **Cập nhật Astryx:** khung là `AppShell` + `SideNav`/`SideNavItem` (header "Quản lý task" kèm logo, **bấm vào là về trang chủ `/`**, mục menu như bảng dưới, chấm đỏ số task chưa cập nhật là `Badge` error, chân menu: Xuất CSV, người dùng + badge admin, nút Đăng xuất). Màn dưới breakpoint của Astryx tự đổi sang ngăn kéo (không còn tự viết ngưỡng 1024px). Các mô tả màu/lớp Tailwind cũ trong mục này (như `bg-blue-600`) không còn áp dụng; hình thức theo mục 7.6.
 
 **Khung:** `flex min-h-screen`. **Sidebar** `w-56` (`border-r bg-white`): tiêu đề "Quản lý task"; menu (NavLink, `gap-3`, icon + chữ, mục đang chọn `bg-blue-600 text-white`, còn lại `text-gray-700 hover:bg-gray-100`):
 
