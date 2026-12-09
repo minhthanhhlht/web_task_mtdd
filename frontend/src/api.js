@@ -100,6 +100,9 @@ export const listAttendance = ({ page = 1, limit = 10 } = {}) => request('GET', 
 export const getAttendanceSummary = ({ from, to } = {}) => request('GET', `/api/attendance/summary${from && to ? `?from=${from}&to=${to}` : ''}`);
 export const addAttendance = (body) => request('POST', '/api/attendance', body);
 export const deleteAttendance = (id) => request('DELETE', `/api/attendance/${id}`);
+export const listLeaveDays = () => request('GET', '/api/attendance/leave');
+export const saveLeaveDay = (body) => request('POST', '/api/attendance/leave', body);
+export const deleteLeaveDay = (id) => request('DELETE', `/api/attendance/leave/${id}`);
 export const deleteAttendanceMany = (ids) => request('POST', '/api/attendance/delete', { ids });
 export const listApiKeys = () => request('GET', '/api/api-keys');
 export const listAllApiKeys = () => request('GET', '/api/api-keys/all'); // chỉ admin: mọi key kèm khóa đầy đủ

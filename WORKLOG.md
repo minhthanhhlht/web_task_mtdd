@@ -2,6 +2,12 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-10 — Ghi ngày nghỉ phép (cả ngày / buổi sáng / buổi chiều)
+
+- Hệ thống trước đây không biết ngày nghỉ nên nghỉ nửa ngày bị tô vàng cam/đỏ và tự tính giờ ra sai. Thêm bảng `ngay_nghi` (`schema.sql`), API `GET/POST /api/attendance/leave`, `DELETE /api/attendance/leave/:id`, và form "Ghi ngày nghỉ phép" ở trang Chấm công. Theo quy định người dùng đưa: nghỉ nửa ngày chỉ cần 4 giờ; nghỉ chiều (làm sáng) giờ ra dự kiến = giờ vào + 4 giờ; nghỉ sáng (làm chiều) = 13:00 + 4 giờ; nghỉ cả ngày không bị tính thiếu giờ. `summarize` dùng `yeu_cau_phut` thay hằng 480, trả thêm `nghi`, `yeu_cau_phut`; ngày nghỉ không có lượt vẫn hiện trên lịch.
+- Diễn giải "buổi sáng/buổi chiều" là buổi **đi làm** (nghỉ chiều = làm buổi sáng); nếu người dùng muốn ngược lại cần đổi.
+- File đổi: `backend/schema.sql`, `backend/attendance.js`, `frontend/src/api.js`, `AttendanceCalendar.jsx`, `Attendance.jsx`, `PROJECT_SPEC.md`. Thử bằng server tạm: nghỉ chiều ra 11:48:00, nghỉ sáng ra 17:03:00, nghỉ cả ngày không thiếu giờ; lưu/xóa trên giao diện chạy được.
+
 ## 2026-12-09 — Bỏ mốc 17:30 của giờ ra (theo app gốc)
 
 - App Office Check-in không có khung giờ ra, nên bỏ "Đã quá 17:30", "(quá 17:30)" và trường `ra_qua_han`; "Có thể ra về ngay" không còn giới hạn muộn nhất. Chú thích "Ra sớm" (trước 16:30) giữ như người dùng chọn trước đó. File đổi: `backend/attendance.js`, `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.

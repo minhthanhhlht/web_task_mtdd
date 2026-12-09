@@ -2,17 +2,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
+import { DateInput } from '@astryxdesign/core/DateInput';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Selector } from '@astryxdesign/core/Selector';
 import { pixel, proportional, useTableSelection, useTableSelectionState } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
-import { LogIn, LogOut } from 'lucide-react';
+import { LogIn, LogOut, X } from 'lucide-react';
 import {
-  addAttendance, deleteAttendance, deleteAttendanceMany, getAttendanceStatus, listAttendance,
+  addAttendance, deleteAttendance, deleteAttendanceMany, deleteLeaveDay, getAttendanceStatus, listAttendance, listLeaveDays, saveLeaveDay,
 } from '../api.js';
-import AttendanceCalendar from '../components/AttendanceCalendar.jsx';
+import AttendanceCalendar, { LEAVE_LABELS } from '../components/AttendanceCalendar.jsx';
 import DataTable from '../components/DataTable.jsx';
 import { useDialog } from '../components/DialogContext.jsx';
 import Pagination from '../components/Pagination.jsx';
@@ -73,6 +74,65 @@ function BackfillForm({ onAdded }) {
       <DateTimeField label="Thời điểm" value={when} onChange={setWhen} />
       <Selector label="Loại" value={type} options={[{ value: 'vao', label: 'Vào công ty' }, { value: 'ra', label: 'Ra khỏi công ty' }]} onChange={(v) => setType(v ?? 'vao')} />
       <div className="sm:mt-[26px]"><Button label={saving ? 'Đang lưu...' : 'Thêm lượt'} isDisabled={saving} onClick={submit} /></div>
+    </div>
+  );
+}
+
+// Khối ghi ngày nghỉ phép (nghỉ cả ngày, buổi sáng hoặc buổi chiều) và danh sách ngày nghỉ đã ghi
+const LEAVE_OPTIONS = [
+  { value: 'ca_ngay', label: 'Nghỉ cả ngày' },
+  { value: 'sang', label: 'Nghỉ buổi sáng (chỉ làm chiều, cần 4 giờ)' },
+  { value: 'chieu', label: 'Nghỉ buổi chiều (chỉ làm sáng, cần 4 giờ)' },
+];
+function LeaveForm({ onChanged }) {
+  const toast = useToast();
+  const dialog = useDialog();
+  const [day, setDay] = useState(new Date().toLocaleDateString('sv-SE'));
+  const [type, setType] = useState('ca_ngay');
+  const [saving, setSaving] = useState(false);
+  const [leaves, setLeaves] = useState([]);
+  const [error, setError] = useState('');
+  const reload = useCallback(() => listLeaveDays().then((data) => { setLeaves(data.items); setError(''); }).catch((err) => setError(err.message)), []);
+  useEffect(() => { reload(); }, [reload]);
+
+  const submit = async () => {
+    if (!day) { toast.error('Vui lòng chọn ngày nghỉ'); return; }
+    setSaving(true);
+    try {
+      await saveLeaveDay({ ngay: day, loai: type });
+      toast.success(`Đã ghi ${LEAVE_LABELS[type].toLowerCase()} ngày ${dayOf(day)}`);
+      await reload();
+      onChanged();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const remove = async (leave) => {
+    const ok = await dialog.confirm({ title: 'Xóa ngày nghỉ', message: `Xóa "${LEAVE_LABELS[leave.loai]}" ngày ${dayOf(leave.ngay)}? Ngày đó sẽ tính lại như ngày làm bình thường.`, confirmLabel: 'Xóa', danger: true });
+    if (!ok) return;
+    try { await deleteLeaveDay(leave.id); toast.success('Đã xóa ngày nghỉ'); await reload(); onChanged(); } catch (err) { toast.error(err.message); }
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-[minmax(0,220px)_minmax(0,320px)_auto]">
+        <DateInput label="Ngày nghỉ" value={day || undefined} onChange={(next) => setDay(next ?? '')} weekStartsOn="mon" presentation="popover" isRequired />
+        <Selector label="Loại nghỉ" value={type} options={LEAVE_OPTIONS} onChange={(v) => setType(v ?? 'ca_ngay')} />
+        <div className="sm:mt-[26px]"><Button label={saving ? 'Đang lưu...' : 'Lưu ngày nghỉ'} isDisabled={saving} onClick={submit} /></div>
+      </div>
+      <ErrorBox message={error} onRetry={reload} />
+      {leaves.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {leaves.slice(0, 12).map((leave) => (
+            <span key={leave.id} className="inline-flex items-center gap-2 rounded-[8px] border border-(--color-border) bg-(--color-background-surface) py-1 pl-3 pr-1 text-sm">
+              <span className="tabular-nums">{dayOf(leave.ngay)}</span>
+              <Badge variant="neutral" label={LEAVE_LABELS[leave.loai]} />
+              <Button label={`Xóa ngày nghỉ ${dayOf(leave.ngay)}`} isIconOnly variant="ghost" size="sm" icon={<Icon icon={X} />} onClick={() => remove(leave)} />
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -159,6 +219,12 @@ export default function Attendance() {
       <div className="flex flex-col gap-3">
         <Heading level={2}>Ghi bù một lượt đã quên</Heading>
         <BackfillForm onAdded={() => { if (page !== 1) setPage(1); else load(); }} />
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <Heading level={2}>Ghi ngày nghỉ phép</Heading>
+        <Text color="secondary">Nghỉ cả ngày thì không bị tính thiếu giờ. Nghỉ nửa ngày thì chỉ cần đủ 4 giờ: nghỉ chiều tính giờ ra dự kiến từ giờ vào cộng 4 giờ, nghỉ sáng tính từ 13:00 cộng 4 giờ (17:00).</Text>
+        <LeaveForm onChanged={() => setReloadKey((k) => k + 1)} />
       </div>
 
       <div className="flex flex-col gap-3">

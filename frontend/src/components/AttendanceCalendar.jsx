@@ -18,9 +18,13 @@ const WEEKDAYS = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sá
 const TONES = {
   done: { label: 'Đủ 8 giờ trong văn phòng', head: 'bg-(--color-success) text-(--color-on-success)', body: 'bg-(--color-success-muted) text-(--color-on-success-muted)' },
   short: { label: 'Vào muộn (sau 08:30)', head: 'bg-(--color-error) text-(--color-on-error)', body: 'bg-(--color-error-muted) text-(--color-on-error-muted)' },
+  leave: { label: 'Nghỉ cả ngày', head: 'bg-(--color-border-emphasized) text-(--color-text-primary)', body: 'bg-(--color-background-muted) text-(--color-text-primary)' },
   warn: { label: 'Chưa đủ 8 giờ', head: 'bg-(--color-warning) text-(--color-on-warning)', body: 'bg-(--color-warning-muted) text-(--color-on-warning-muted)' },
   inside: { label: 'Hôm nay chưa đủ giờ (đang ở công ty hoặc chưa tới 16:30)', head: 'bg-(--color-accent) text-(--color-on-accent)', body: 'bg-(--color-background-surface) text-(--color-text-primary)' },
 };
+
+// Nhãn loại nghỉ phép
+export const LEAVE_LABELS = { ca_ngay: 'Nghỉ cả ngày', sang: 'Nghỉ buổi sáng', chieu: 'Nghỉ buổi chiều' };
 
 const pad2 = (n) => String(n).padStart(2, '0');
 const dayKey = (year, month, day) => `${year}-${pad2(month + 1)}-${pad2(day)}`;
@@ -47,6 +51,7 @@ const shortMinutes = (total) => (total >= 60 ? `${Math.floor(total / 60)}g${pad2
 
 // Loại của một ngày: vào muộn thì đỏ; đủ 8 giờ thì xanh; chưa đủ thì vàng cam (riêng hôm nay đang ở công ty, hoặc chưa tới 16:30, thì xanh dương vì còn đang bù giờ)
 function toneOf(entry) {
+  if (entry.nghi === 'ca_ngay') return 'leave';
   if (entry.sai_khung) return 'short';
   if (entry.du_gio) return 'done';
   return entry.dang_o_cong_ty || entry.chua_den_han ? 'inside' : 'warn';
@@ -55,7 +60,7 @@ function toneOf(entry) {
 // Chữ so với 8 giờ: dư bao nhiêu phút, đủ đúng 8 giờ, hoặc thiếu bao nhiêu phút
 function overtimeText(entry) {
   if (entry.du_phut > 0) return `Dư ${formatMinutes(entry.du_phut)}`;
-  if (entry.du_gio) return 'Đủ 8 giờ';
+  if (entry.du_gio) return `Đủ ${formatMinutes(entry.yeu_cau_phut)}`;
   return `Thiếu ${formatMinutes(entry.thieu_phut)}`;
 }
 
@@ -71,6 +76,7 @@ function DayTooltip({ entry, title }) {
   return (
     <div className="flex flex-col gap-0.5 py-0.5">
       <div className="font-medium">{title}</div>
+      {entry.nghi && <div>{LEAVE_LABELS[entry.nghi]}</div>}
       {entry.luot.map((r) => (
         <div key={`${r.loai}-${r.thoi_gian}`} className="flex gap-2 tabular-nums">
           <span className="w-8">{r.loai === 'vao' ? 'Vào' : 'Ra'}</span>
@@ -96,20 +102,27 @@ function DayCell({ entry, day, month, year, isToday, title, showRuns = false }) 
       >
         <div className={`flex items-center justify-between gap-1 px-2 py-1 text-xs font-medium tabular-nums ${tone.head}`}>
           <span>{pad2(day)}/{pad2(month + 1)}</span>
-          <span>{hms(entry.vao_dau)} – {entry.dang_o_cong_ty ? '--:--:--' : hms(entry.ra_tu_dong ?? entry.ra_cuoi)}</span>
+          <span>{entry.nghi === 'ca_ngay' && !entry.vao_dau ? 'Nghỉ' : `${hms(entry.vao_dau)} – ${entry.dang_o_cong_ty ? '--:--:--' : hms(entry.ra_tu_dong ?? entry.ra_cuoi)}`}</span>
         </div>
         <div className={`flex flex-1 items-start gap-2 px-2 py-2 ${tone.body}`}>
-          <div className="flex w-10 shrink-0 flex-col items-center leading-tight">
-            <span className="text-xl font-semibold tabular-nums">{entry.so_lan_vao}</span>
-            <span className="whitespace-nowrap text-[11px]">lần vào</span>
-          </div>
-          <div className="min-w-0 text-xs leading-tight">
-            <div className="tabular-nums">Trong văn phòng</div>
-            <div className="tabular-nums"><BoldTimes text={formatMinutes(entry.tong_phut)} /></div>
-            <div className="tabular-nums"><BoldTimes text={overtimeText(entry)} /></div>
-            {entry.ra_som_nhat && <div className="font-bold tabular-nums">{leaveHintText(entry)}</div>}
-            {entry.canh_bao.length > 0 && <div className="tabular-nums"><BoldTimes text={entry.canh_bao.join(' · ')} /></div>}
-          </div>
+          {entry.nghi === 'ca_ngay' && entry.so_lan_vao === 0 ? (
+            <div className="text-xs font-bold">Nghỉ cả ngày</div>
+          ) : (
+            <>
+              <div className="flex w-10 shrink-0 flex-col items-center leading-tight">
+                <span className="text-xl font-semibold tabular-nums">{entry.so_lan_vao}</span>
+                <span className="whitespace-nowrap text-[11px]">lần vào</span>
+              </div>
+              <div className="min-w-0 text-xs leading-tight">
+                {entry.nghi && <div className="font-bold">{LEAVE_LABELS[entry.nghi]} (cần {formatMinutes(entry.yeu_cau_phut)})</div>}
+                <div className="tabular-nums">Trong văn phòng</div>
+                <div className="tabular-nums"><BoldTimes text={formatMinutes(entry.tong_phut)} /></div>
+                <div className="tabular-nums"><BoldTimes text={overtimeText(entry)} /></div>
+                {entry.ra_som_nhat && <div className="font-bold tabular-nums">{leaveHintText(entry)}</div>}
+                {entry.canh_bao.length > 0 && <div className="tabular-nums"><BoldTimes text={entry.canh_bao.join(' · ')} /></div>}
+              </div>
+            </>
+          )}
         </div>
         {showRuns && (
           <div className={`flex flex-col gap-0.5 border-t border-(--color-border) px-2 py-1.5 text-xs tabular-nums ${tone.body}`}>
@@ -140,7 +153,7 @@ function CompactCell({ entry, day, isToday, selected, onSelect }) {
       className={`flex min-h-[56px] w-full flex-col overflow-hidden rounded-[6px] border border-(--color-border) p-0 outline-none focus-visible:ring-2 focus-visible:ring-(--color-accent) ${isToday || selected ? 'ring-2 ring-(--color-accent)' : ''}`}
     >
       <span className={`px-1 py-0.5 text-center text-[11px] font-medium tabular-nums ${tone.head}`}>{pad2(day)}</span>
-      <span className={`flex flex-1 items-center justify-center px-0.5 text-[11px] font-medium tabular-nums ${tone.body}`}>{shortMinutes(entry.tong_phut)}</span>
+      <span className={`flex flex-1 items-center justify-center px-0.5 text-[11px] font-medium tabular-nums ${tone.body}`}>{entry.nghi === 'ca_ngay' && entry.so_lan_vao === 0 ? 'Nghỉ' : shortMinutes(entry.tong_phut)}</span>
     </button>
   );
 }
@@ -176,9 +189,10 @@ export default function AttendanceCalendar({ reloadKey }) {
   }, [year, month, daysInMonth, reloadKey]);
 
   const byDay = useMemo(() => new Map(items.map((entry) => [entry.ngay, entry])), [items]);
+  const counted = items.filter((entry) => !(entry.nghi === 'ca_ngay' && entry.so_lan_vao === 0));
   const totalMinutes = items.reduce((sum, entry) => sum + entry.tong_phut, 0);
-  const enough = items.filter((entry) => entry.du_gio && !entry.sai_khung).length;
-  const short = items.length - enough;
+  const enough = counted.filter((entry) => entry.du_gio && !entry.sai_khung).length;
+  const short = counted.length - enough;
 
   // Lưới các tuần (bắt đầu thứ Hai): ô trước/sau tháng để trống
   const offset = (new Date(year, month, 1).getDay() + 6) % 7;

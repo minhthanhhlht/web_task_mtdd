@@ -134,6 +134,16 @@ CREATE TABLE IF NOT EXISTS api_keys (
   dung_lan_cuoi TEXT
 );
 
+-- Ngày nghỉ phép của từng tài khoản: nghỉ cả ngày, nghỉ buổi sáng (chỉ làm chiều) hoặc nghỉ buổi chiều (chỉ làm sáng); nửa ngày chỉ cần đủ 4 giờ
+CREATE TABLE IF NOT EXISTS ngay_nghi (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  ngay TEXT NOT NULL,                           -- 'YYYY-MM-DD'
+  loai TEXT NOT NULL CHECK (loai IN ('ca_ngay','sang','chieu')),
+  tao_luc TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  UNIQUE (user_id, ngay)
+);
+
 CREATE INDEX IF NOT EXISTS idx_cham_cong_user ON cham_cong(user_id, thoi_gian);
 CREATE INDEX IF NOT EXISTS idx_tasks_trang_thai ON tasks(trang_thai);
 CREATE INDEX IF NOT EXISTS idx_checklist_task ON checklist_items(task_id);

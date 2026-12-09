@@ -128,8 +128,17 @@ const CHECK_OUT_WINDOW = ['16:30', '17:30']; // chỉ dùng mốc 16:30 (chú th
 const COUNT_FROM = '07:30:00';
 // Cộng thêm vài phút đệm vào giờ ra dự kiến (app gốc cộng 5 phút; ở đây 3 phút)
 const LEAVE_BUFFER_MINUTES = 3;
-function countedStart(time) {
+// Số phút cần ở văn phòng theo loại nghỉ: không nghỉ 8 giờ, nghỉ nửa ngày (sáng/chiều) 4 giờ, nghỉ cả ngày 0
+const REQUIRED_BY_LEAVE = { ca_ngay: 0, sang: 4 * 60, chieu: 4 * 60 };
+const requiredFor = (leave) => REQUIRED_BY_LEAVE[leave] ?? REQUIRED_MINUTES;
+// Nghỉ buổi sáng (chỉ làm chiều): giờ làm tính từ 13:00 + 4 giờ (vào muộn hơn 13:00 thì tính từ giờ vào)
+const AFTERNOON_START = '13:00:00';
+function countedStart(time, leave) {
   const day = time.slice(0, 10);
+  if (leave === 'sang') {
+    const start = `${day} ${AFTERNOON_START}`;
+    return time < start ? start : time;
+  }
   const weekday = new Date(`${day}T00:00:00`).getDay();
   const start = `${day} ${COUNT_FROM}`;
   return weekday >= 1 && weekday <= 5 && time < start ? start : time;
@@ -154,8 +163,8 @@ function addMinutes(text, minutes) {
 }
 
 // Thời điểm sớm nhất ra về để đủ 8 giờ khi đang ở văn phòng từ `open` (committed = số phút đã tích lũy ở các khoảng trước, đã trừ nghỉ trưa); null nếu đã đủ. Phần trùng nghỉ trưa 12:00-13:00 được cộng thêm vào thời gian phải ở.
-export function leaveTimeFor8h(open, committed) {
-  const remaining = REQUIRED_MINUTES - committed;
+export function leaveTimeFor8h(open, committed, required = REQUIRED_MINUTES) {
+  const remaining = required - committed;
   if (remaining <= 0) return null;
   let end = addMinutes(open, remaining);
   for (let i = 0; i < 3; i += 1) {
@@ -167,23 +176,28 @@ export function leaveTimeFor8h(open, committed) {
 }
 
 // Kiểm tra giờ vào đầu / ra cuối của một ngày: vào muộn (sau 08:30) thì chú thích và cờ sai_khung (đỏ); ra sớm (trước 16:30) chỉ có chú thích. Hôm nay đang ở công ty thì chưa xét giờ ra.
-function checkWindows(entry, stillIn, beforeCutoff) {
+function checkWindows(entry, stillIn, beforeCutoff, leave) {
   const canh_bao = [];
   let sai_khung = false;
+  // Ngày nghỉ cả ngày hoặc chưa có lượt nào thì không có gì để kiểm tra
+  if (leave === 'ca_ngay' || entry.luot.length === 0) return { canh_bao, sai_khung };
   // Chữ hiển thị đủ giây; so khung giờ vẫn theo giờ:phút
   const hm = (value) => value.slice(11, 16);
   const hms = (value) => value.slice(11, 19);
   if (!entry.vao_dau) canh_bao.push('Thiếu lượt vào');
-  else {
+  else if (!leave) {
     const t = hm(entry.vao_dau);
-    // Chỉ vào muộn (sau 08:30) mới đỏ; vào sớm trước 07:30 không sao (giờ làm tính từ 07:30)
+    // Chỉ vào muộn (sau 08:30) mới đỏ; vào sớm trước 07:30 không sao (giờ làm tính từ 07:30). Nghỉ buổi sáng thì không xét giờ vào
+    if (t > CHECK_IN_WINDOW[1]) { canh_bao.push(`Vào muộn ${hms(entry.vao_dau)}`); sai_khung = true; }
+  } else if (leave === 'chieu') {
+    const t = hm(entry.vao_dau);
     if (t > CHECK_IN_WINDOW[1]) { canh_bao.push(`Vào muộn ${hms(entry.vao_dau)}`); sai_khung = true; }
   }
   if (entry.luot[entry.luot.length - 1].loai === 'ra') {
     const t = hm(entry.ra_cuoi);
-    // Ra sớm (trước 16:30) chỉ là chú thích, không tô đỏ (thiếu giờ thì ô vàng cam); ra muộn sau 17:30 không sao
+    // Ra sớm (trước 16:30) chỉ là chú thích, không tô đỏ (thiếu giờ thì ô vàng cam); ra muộn sau 17:30 không sao; nghỉ nửa ngày thì không xét giờ ra
     // Hôm nay chưa tới 16:30 thì lần ra có thể chỉ là ra ngoài giữa ngày, chưa coi là về sớm
-    if (t < CHECK_OUT_WINDOW[0] && !beforeCutoff) canh_bao.push(`Ra sớm ${hms(entry.ra_cuoi)}`);
+    if (!leave && t < CHECK_OUT_WINDOW[0] && !beforeCutoff) canh_bao.push(`Ra sớm ${hms(entry.ra_cuoi)}`);
   } else if (!stillIn) canh_bao.push('Thiếu lượt ra');
   return { canh_bao, sai_khung };
 }
@@ -193,6 +207,8 @@ function summarize(userId, from, to) {
   const rows = db.prepare(`SELECT id, loai, thoi_gian FROM cham_cong WHERE user_id = ? AND date(thoi_gian) >= ? AND date(thoi_gian) <= ? ORDER BY thoi_gian, id`).all(userId, from, to);
   const today = nowText().slice(0, 10);
   const now = nowText();
+  // Ngày nghỉ phép của người này trong khoảng đang xem
+  const leaves = new Map(db.prepare('SELECT ngay, loai FROM ngay_nghi WHERE user_id = ? AND ngay >= ? AND ngay <= ?').all(userId, from, to).map((r) => [r.ngay, r.loai]));
   const days = new Map();
   for (const row of rows) {
     const day = row.thoi_gian.slice(0, 10);
@@ -205,7 +221,7 @@ function summarize(userId, from, to) {
       if (previous === 'vao') continue;
       entry.so_lan_vao += 1;
       if (!entry.vao_dau) entry.vao_dau = row.thoi_gian;
-      entry.open = countedStart(row.thoi_gian);
+      entry.open = countedStart(row.thoi_gian, leaves.get(entry.ngay));
     } else if (previous === 'ra') {
       // Lần ra tiếp theo trong chuỗi: kéo dài khoảng vào→ra tới lần ra này (nếu chuỗi bắt đầu từ một lần vào hợp lệ)
       if (entry.extendable) entry.tong_phut += officeMinutes(entry.ra_cuoi, row.thoi_gian);
@@ -216,11 +232,15 @@ function summarize(userId, from, to) {
       if (entry.open) { entry.tong_phut += officeMinutes(entry.open, row.thoi_gian); entry.open = null; }
     }
   }
+  // Ngày nghỉ mà không có lượt chấm công nào vẫn phải hiện trên lịch
+  for (const day of leaves.keys()) if (!days.has(day)) days.set(day, { ngay: day, vao_dau: null, ra_cuoi: null, so_lan_vao: 0, tong_phut: 0, dang_o_cong_ty: false, luot: [], open: null });
   return [...days.values()].map((entry) => {
+    const leaveType = leaves.get(entry.ngay) ?? null;
+    const required = requiredFor(leaveType);
     const stillIn = entry.open !== null && entry.ngay === today;
     // Ngày đã qua có vào mà quên quẹt ra: như app gốc (AUTO_DEFAULT) tự coi là ra đúng giờ vừa đủ 8 giờ (không có đệm); đã đủ giờ từ trước thì coi là ra ngay lúc vào
     const autoOut = entry.open !== null && entry.ngay < today;
-    const autoTime = autoOut ? (leaveTimeFor8h(entry.open, entry.tong_phut) ?? entry.open) : null;
+    const autoTime = autoOut ? (leaveTimeFor8h(entry.open, entry.tong_phut, required) ?? entry.open) : null;
     const total = entry.tong_phut + (stillIn ? officeMinutes(entry.open, now) : autoOut ? officeMinutes(entry.open, autoTime) : 0);
     const { open, extendable, ...rest } = entry;
     // Đánh dấu lượt không tính: trong chuỗi vào chỉ lần đầu tính, trong chuỗi ra chỉ lần cuối tính
@@ -231,20 +251,20 @@ function summarize(userId, from, to) {
     });
     // Hôm nay mà chưa tới 16:30: chưa đủ 8 giờ cũng chưa đỏ (còn thời gian để bù)
     const beforeCutoff = entry.ngay === today && now.slice(11, 16) < CHECK_OUT_WINDOW[0];
-    const { canh_bao, sai_khung } = checkWindows(entry, stillIn || autoOut, beforeCutoff);
-    if (autoOut) canh_bao.push(`Quên quẹt ra, tự tính ra ${autoTime.slice(11, 19)}`);
+    const { canh_bao, sai_khung } = checkWindows(entry, stillIn || autoOut, beforeCutoff, leaveType);
+    if (autoOut && leaveType !== 'ca_ngay') canh_bao.push(`Quên quẹt ra, tự tính ra ${autoTime.slice(11, 19)}`);
     // Hôm nay: giờ sớm nhất ra về để vừa đủ 8 giờ (cộng vài phút đệm), tính từ giờ vào thật của bạn, không có mốc sàn 16:30.
     // Đang ra ngoài giữa ngày mà chưa đủ giờ thì tính như thể vào lại ngay bây giờ, nên giờ dự kiến lùi dần theo thời gian ở ngoài (như app gốc)
     let leave = {};
-    const awayToday = !stillIn && entry.ngay === today && entry.luot[entry.luot.length - 1].loai === 'ra' && total < REQUIRED_MINUTES;
-    if (stillIn || awayToday) {
-      const reached = stillIn ? leaveTimeFor8h(entry.open, entry.tong_phut) : leaveTimeFor8h(now, total);
+    const awayToday = !stillIn && entry.ngay === today && entry.luot.length > 0 && entry.luot[entry.luot.length - 1].loai === 'ra' && total < required;
+    if ((stillIn || awayToday) && leaveType !== 'ca_ngay') {
+      const reached = stillIn ? leaveTimeFor8h(entry.open, entry.tong_phut, required) : leaveTimeFor8h(now, total, required);
       // Đã đủ 8 giờ rồi thì có thể ra ngay (mốc là bây giờ)
       const earliest = reached ? addMinutes(reached, LEAVE_BUFFER_MINUTES) : now;
       // App gốc không có khung giờ ra: không giới hạn muộn nhất, đủ giờ là ra được
       leave = { ra_som_nhat: earliest, co_the_ra_ngay: stillIn && earliest <= now };
     }
-    return { ...rest, ...leave, tong_phut: total, thieu_phut: Math.max(0, REQUIRED_MINUTES - total), du_phut: Math.max(0, total - REQUIRED_MINUTES), du_gio: total >= REQUIRED_MINUTES, canh_bao, sai_khung, chua_den_han: beforeCutoff && total < REQUIRED_MINUTES, ra_tu_dong: autoTime, dang_o_cong_ty: stillIn };
+    return { ...rest, ...leave, tong_phut: total, thieu_phut: Math.max(0, required - total), du_phut: Math.max(0, total - required), du_gio: total >= required, nghi: leaveType, yeu_cau_phut: required, canh_bao, sai_khung, chua_den_han: beforeCutoff && total < required, ra_tu_dong: autoTime, dang_o_cong_ty: stillIn };
   }).sort((a, b) => (a.ngay < b.ngay ? 1 : -1));
 }
 
@@ -283,6 +303,33 @@ attendanceRouter.get('/summary', handle((req, res) => {
 attendanceRouter.post('/', handle((req, res) => {
   const body = bodyOf(req);
   res.status(201).json(addRecord(req.user.id, { loai: body.loai, thoi_gian: body.thoi_gian, ghi_chu: body.ghi_chu, nguon: 'web' }));
+}));
+
+// ===== Ngày nghỉ phép (chỉ của mình): nghỉ cả ngày / buổi sáng / buổi chiều =====
+
+const LEAVE_TYPES = ['ca_ngay', 'sang', 'chieu'];
+
+// Danh sách ngày nghỉ đã ghi, ngày mới nhất trước (tối đa 100)
+attendanceRouter.get('/leave', handle((req, res) => {
+  const items = db.prepare('SELECT id, ngay, loai FROM ngay_nghi WHERE user_id = ? ORDER BY ngay DESC LIMIT 100').all(req.user.id);
+  res.json({ items });
+}));
+
+// Ghi (hoặc đổi loại) ngày nghỉ của một ngày; ghi lại cùng ngày thì ghi đè loại cũ
+attendanceRouter.post('/leave', handle((req, res) => {
+  const body = bodyOf(req);
+  const day = parseDay(body.ngay, 'ngay');
+  if (!day) throw bad('Vui lòng chọn ngày nghỉ');
+  if (!LEAVE_TYPES.includes(body.loai)) throw bad('loai phải là ca_ngay, sang hoặc chieu');
+  db.prepare('INSERT INTO ngay_nghi (user_id, ngay, loai) VALUES (?, ?, ?) ON CONFLICT(user_id, ngay) DO UPDATE SET loai = excluded.loai').run(req.user.id, day, body.loai);
+  res.status(201).json(db.prepare('SELECT id, ngay, loai FROM ngay_nghi WHERE user_id = ? AND ngay = ?').get(req.user.id, day));
+}));
+
+// Xóa một ngày nghỉ (chỉ của mình)
+attendanceRouter.delete('/leave/:id', handle((req, res) => {
+  const result = db.prepare('DELETE FROM ngay_nghi WHERE id = ? AND user_id = ?').run(parseId(req.params.id), req.user.id);
+  if (result.changes === 0) throw Object.assign(new Error('Không tìm thấy ngày nghỉ'), { notFound: true });
+  res.status(204).end();
 }));
 
 // Xóa một lượt (chỉ của mình)
