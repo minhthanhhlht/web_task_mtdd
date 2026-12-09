@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Nhãn "Ra" ở bảng lượt chấm công đổi sang màu đỏ
+
+- `Attendance.jsx`: Badge loại "Ra" từ `neutral` (xám) sang `error` (đỏ), "Vào" giữ xanh; sửa mục 7.5 PROJECT_SPEC.md.
+
 ## 2026-12-09 — Xóa nhiều lượt chấm công cùng lúc
 
 - Bảng "Các lượt vào/ra" có cột hộp chọn (chọn tất cả trên trang), thanh "Đã chọn N lượt" với nút "Xóa N lượt" (xác nhận kiểu danger) và "Bỏ chọn"; đổi trang/số dòng thì bỏ chọn.

@@ -281,7 +281,7 @@ export default function Attendance() {
 
   const recordColumns = useMemo(() => [
     { key: 'thoi_gian', header: 'Thời gian', width: pixel(200), renderCell: (r) => <span className="whitespace-nowrap tabular-nums">{String(r.thoi_gian).slice(0, 19)}</span> },
-    { key: 'loai', header: 'Loại', width: pixel(140), renderCell: (r) => <Badge variant={r.loai === 'vao' ? 'success' : 'neutral'} label={r.loai === 'vao' ? 'Vào' : 'Ra'} /> },
+    { key: 'loai', header: 'Loại', width: pixel(140), renderCell: (r) => <Badge variant={r.loai === 'vao' ? 'success' : 'error'} label={r.loai === 'vao' ? 'Vào' : 'Ra'} /> },
     { key: 'nguon', header: 'Nguồn', width: pixel(120), renderCell: (r) => <span>{r.nguon === 'api' ? 'API' : 'Web'}</span> },
     { key: 'ghi_chu', header: 'Ghi chú', width: proportional(1, { minWidth: 120 }), renderCell: (r) => <span className="block truncate" title={r.ghi_chu}>{r.ghi_chu || '—'}</span> },
     { key: 'thao_tac', header: '', width: pixel(70), renderCell: (r) => <RowMenu items={[{ label: 'Xóa lượt', icon: 'trash', danger: true, onClick: () => remove(r) }]} /> },
