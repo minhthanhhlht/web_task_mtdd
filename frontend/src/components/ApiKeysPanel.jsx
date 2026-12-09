@@ -10,9 +10,11 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Copy, Eye, EyeOff } from 'lucide-react';
 import { createApiKey, deleteApiKey, listAllApiKeys, listApiKeys } from '../api.js';
+import usePageSize from '../usePageSize.js';
 import { useAuth } from './AuthContext.jsx';
 import DataTable from './DataTable.jsx';
 import { useDialog } from './DialogContext.jsx';
+import Pagination from './Pagination.jsx';
 import RowMenu from './RowMenu.jsx';
 import { ErrorBox, Loading } from './StateMessage.jsx';
 import { useToast } from './Toast.jsx';
@@ -28,6 +30,8 @@ export default function ApiKeysPanel() {
   const [error, setError] = useState('');
   const [name, setName] = useState('');
   const [created, setCreated] = useState(null); // key vừa tạo (chỉ hiện một lần)
+  const [limit, changeLimit] = usePageSize();
+  const [page, setPage] = useState(1);
   const endpoint = `${window.location.origin}/api/external/attendance`;
 
   const load = useCallback(() => {
@@ -35,6 +39,11 @@ export default function ApiKeysPanel() {
     (isAdmin ? listAllApiKeys : listApiKeys)().then((data) => { setKeys(data.items); setError(''); }).catch((err) => setError(err.message)).finally(() => setLoading(false));
   }, [isAdmin]);
   useEffect(() => { load(); }, [load]);
+
+  // API trả hết danh sách nên phân trang ở trình duyệt; xóa bớt làm hết trang cuối thì lùi về trang cuối còn dữ liệu
+  const lastPage = Math.max(1, Math.ceil(keys.length / limit));
+  useEffect(() => { if (page > lastPage) setPage(lastPage); }, [page, lastPage]);
+  const pageKeys = keys.slice((page - 1) * limit, page * limit);
 
   const create = async () => {
     try {
@@ -116,7 +125,8 @@ export default function ApiKeysPanel() {
 
       <ErrorBox message={error} onRetry={load} />
       {loading && keys.length === 0 && <Loading />}
-      <DataTable minWidth={isAdmin ? 1250 : 760} data={keys} columns={columns} idKey="id" density="compact" isLoading={loading} emptyState={loading ? false : <EmptyState title="Chưa có API key nào." isCompact />} />
+      <DataTable minWidth={isAdmin ? 1250 : 760} data={pageKeys} columns={columns} idKey="id" density="compact" isLoading={loading} emptyState={loading ? false : <EmptyState title="Chưa có API key nào." isCompact />} />
+      <Pagination total={keys.length} page={page} limit={limit} unit="key" onChangePage={setPage} onChangeLimit={(v) => { changeLimit(v); setPage(1); }} />
 
       <div className="flex flex-col gap-2 rounded-[8px] border border-(--color-border) bg-(--color-background-muted) p-4">
         <Text weight="semibold">Cách gọi</Text>

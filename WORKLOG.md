@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Phân trang danh sách API key
+
+- `ApiKeysPanel.jsx`: bảng API key dùng `Pagination` (đơn vị "key", mặc định 10, chọn số dòng) phân trang ở trình duyệt vì API trả hết; xóa key làm hết trang cuối thì tự lùi trang. Cập nhật mục 7.5 PROJECT_SPEC.md.
+
 ## 2026-12-09 — Phân trang danh sách sao lưu ở trang Cài đặt
 
 - `Settings.jsx`: bảng bản sao lưu dùng `Pagination` (đơn vị "bản", chọn số dòng, mặc định 10) phân trang ở trình duyệt vì `GET /api/backups` trả hết; xóa bớt làm hết trang cuối thì tự lùi trang. Cập nhật mục 7.5 PROJECT_SPEC.md.
