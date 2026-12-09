@@ -191,7 +191,7 @@ function summarize(userId, from, to) {
       record.lap = record.loai === 'vao' ? before?.loai === 'vao' : after?.loai === 'ra';
     });
     const { canh_bao, sai_khung } = checkWindows(entry, stillIn);
-    return { ...rest, tong_phut: total, thieu_phut: Math.max(0, REQUIRED_MINUTES - total), du_gio: total >= REQUIRED_MINUTES, canh_bao, sai_khung, dang_o_cong_ty: stillIn };
+    return { ...rest, tong_phut: total, thieu_phut: Math.max(0, REQUIRED_MINUTES - total), du_phut: Math.max(0, total - REQUIRED_MINUTES), du_gio: total >= REQUIRED_MINUTES, canh_bao, sai_khung, dang_o_cong_ty: stillIn };
   }).sort((a, b) => (a.ngay < b.ngay ? 1 : -1));
 }
 

@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Hiển thị cả thời gian dư so với 8 giờ
+
+- `summarize` trả thêm `du_phut`; ô ngày và tooltip ghi "Dư N phút" khi tổng trên 8 giờ, "Đủ 8 giờ" khi đúng 8 giờ, "Thiếu N phút" khi thiếu. Thử với ví dụ người dùng (vào 07:45/07:47, ra 14:00, vào 14:01/14:30, ra 15:00, vào 15:15, ra 17:00/17:05) → 484 phút, dư 4 phút, 3 lần vào, ra cuối 17:05.
+
 ## 2026-12-09 — Chuỗi quẹt lặp: lấy lần vào đầu và lần ra cuối
 
 - Làm rõ quy tắc: quẹt nhiều lần vào rồi nhiều lần ra thì giờ trong văn phòng đo từ lần **vào đầu** tới lần **ra cuối** của chuỗi (trước đó chỉ lấy lần ra đầu). `summarize` kéo dài khoảng vào→ra theo từng lần ra trong chuỗi (vẫn trừ nghỉ trưa); `ra_cuoi` và xét khung giờ ra dùng lần ra cuối; lượt `lap` = vào không phải đầu chuỗi, ra không phải cuối chuỗi.

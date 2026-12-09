@@ -42,6 +42,13 @@ function toneOf(entry) {
   return entry.dang_o_cong_ty ? 'inside' : 'short';
 }
 
+// Chữ so với 8 giờ: dư bao nhiêu phút, đủ đúng 8 giờ, hoặc thiếu bao nhiêu phút (long=true dùng trong tooltip)
+function overtimeText(entry, long = false) {
+  if (entry.du_phut > 0) return `Dư ${formatMinutes(entry.du_phut)}`;
+  if (entry.du_gio) return 'Đủ 8 giờ';
+  return `${long ? 'Còn thiếu' : 'Thiếu'} ${formatMinutes(entry.thieu_phut)}`;
+}
+
 // Nội dung hộp gợi ý khi rê chuột: từng lượt vào/ra trong ngày
 function DayTooltip({ entry, title }) {
   return (
@@ -55,7 +62,7 @@ function DayTooltip({ entry, title }) {
         </div>
       ))}
       <div className="tabular-nums">Trong văn phòng: {formatMinutes(entry.tong_phut)}</div>
-      <div className="tabular-nums">{entry.du_gio ? 'Đủ 8 giờ' : `Còn thiếu: ${formatMinutes(entry.thieu_phut)}`}</div>
+      <div className="tabular-nums">{overtimeText(entry, true)}</div>
       {entry.canh_bao.map((note) => <div key={note} className="font-medium">Lưu ý: {note}</div>)}
       <div className="opacity-70">Khung giờ: vào 07:30–08:30, ra 16:30–17:30</div>
       <div className="opacity-70">Nghỉ trưa 12:00–13:00 không tính</div>
@@ -84,7 +91,7 @@ function DayCell({ entry, day, month, year, isToday, title }) {
           </div>
           <div className="min-w-0 text-xs leading-tight">
             <div className="font-medium tabular-nums">{formatMinutes(entry.tong_phut)}</div>
-            <div className="tabular-nums">{entry.du_gio ? 'Đủ 8 giờ' : `Thiếu ${formatMinutes(entry.thieu_phut)}`}</div>
+            <div className="tabular-nums">{overtimeText(entry)}</div>
             {entry.canh_bao.length > 0 && <div className="font-medium">{entry.canh_bao.join(' · ')}</div>}
           </div>
         </div>
