@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — In đậm các dòng giờ giấc ở ô ngày chấm công
+
+- Ô ngày (và thẻ chi tiết trên điện thoại): tổng thời gian trong văn phòng, dòng Dư/Thiếu, "Dự kiến ra …" và chú thích "Vào/Ra sớm/muộn …" đều in đậm (`font-bold`); nhãn "Trong văn phòng" vẫn chữ thường. File đổi: `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.
+
 ## 2026-12-09 — Bấm logo ở menu bên về trang chủ
 
 - Logo và chữ "Quản lý task" ở đầu menu bên trước đây không bấm được; nay là liên kết (`Link` của react-router, `aria-label` "Về trang chủ (Đang xử lý)") dẫn về `/`. File đổi: `App.jsx`, `PROJECT_SPEC.md`.

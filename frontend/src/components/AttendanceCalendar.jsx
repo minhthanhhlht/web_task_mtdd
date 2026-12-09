@@ -98,10 +98,10 @@ function DayCell({ entry, day, month, year, isToday, title, showRuns = false }) 
           </div>
           <div className="min-w-0 text-xs leading-tight">
             <div className="tabular-nums">Trong văn phòng</div>
-            <div className="font-medium tabular-nums">{formatMinutes(entry.tong_phut)}</div>
-            <div className="tabular-nums">{overtimeText(entry)}</div>
-            {entry.dang_o_cong_ty && <div className="font-medium">{leaveHintText(entry)}</div>}
-            {entry.canh_bao.length > 0 && <div className="font-medium">{entry.canh_bao.join(' · ')}</div>}
+            <div className="font-bold tabular-nums">{formatMinutes(entry.tong_phut)}</div>
+            <div className="font-bold tabular-nums">{overtimeText(entry)}</div>
+            {entry.dang_o_cong_ty && <div className="font-bold tabular-nums">{leaveHintText(entry)}</div>}
+            {entry.canh_bao.length > 0 && <div className="font-bold tabular-nums">{entry.canh_bao.join(' · ')}</div>}
           </div>
         </div>
         {showRuns && (
