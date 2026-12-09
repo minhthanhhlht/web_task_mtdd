@@ -35,6 +35,12 @@ function formatMinutes(total) {
   return minutes === 0 ? `${hours} giờ` : `${hours} giờ ${pad2(minutes)} phút`;
 }
 
+// In đậm riêng phần số giờ giấc trong một câu ("Thiếu 7 giờ 31 phút" → chỉ "7 giờ 31 phút" đậm; "Vào muộn 22:43:32" → chỉ "22:43:32" đậm)
+const TIME_PART = /(\d+(?::\d+)+|\d+ giờ(?: \d+ phút)?|\d+ phút)/g;
+function BoldTimes({ text }) {
+  return String(text).split(TIME_PART).map((part, index) => (index % 2 === 1 ? <b key={index} className="font-bold">{part}</b> : part));
+}
+
 // 405 phút → "6g45" (dùng cho ô gọn trên điện thoại)
 const shortMinutes = (total) => (total >= 60 ? `${Math.floor(total / 60)}g${pad2(total % 60)}` : `${total}p`);
 
@@ -98,10 +104,10 @@ function DayCell({ entry, day, month, year, isToday, title, showRuns = false }) 
           </div>
           <div className="min-w-0 text-xs leading-tight">
             <div className="tabular-nums">Trong văn phòng</div>
-            <div className="font-bold tabular-nums">{formatMinutes(entry.tong_phut)}</div>
-            <div className="font-bold tabular-nums">{overtimeText(entry)}</div>
-            {entry.dang_o_cong_ty && <div className="font-bold tabular-nums">{leaveHintText(entry)}</div>}
-            {entry.canh_bao.length > 0 && <div className="font-bold tabular-nums">{entry.canh_bao.join(' · ')}</div>}
+            <div className="tabular-nums"><BoldTimes text={formatMinutes(entry.tong_phut)} /></div>
+            <div className="tabular-nums"><BoldTimes text={overtimeText(entry)} /></div>
+            {entry.dang_o_cong_ty && <div className="tabular-nums"><BoldTimes text={leaveHintText(entry)} /></div>}
+            {entry.canh_bao.length > 0 && <div className="tabular-nums"><BoldTimes text={entry.canh_bao.join(' · ')} /></div>}
           </div>
         </div>
         {showRuns && (

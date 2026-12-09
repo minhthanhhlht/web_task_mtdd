@@ -2,9 +2,9 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
-## 2026-12-09 — In đậm các dòng giờ giấc ở ô ngày chấm công
+## 2026-12-09 — In đậm riêng phần số giờ giấc ở ô ngày chấm công
 
-- Ô ngày (và thẻ chi tiết trên điện thoại): tổng thời gian trong văn phòng, dòng Dư/Thiếu, "Dự kiến ra …" và chú thích "Vào/Ra sớm/muộn …" đều in đậm (`font-bold`); nhãn "Trong văn phòng" vẫn chữ thường. File đổi: `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.
+- Ô ngày (và thẻ chi tiết trên điện thoại): chỉ phần số giờ/phút/giờ:phút:giây được in đậm (component `BoldTimes`), còn chữ như "Thiếu", "Dư", "Dự kiến ra", "Vào muộn", "Đã quá" và nhãn "Trong văn phòng" để thường (bản đầu in đậm cả dòng, người dùng chỉnh lại). File đổi: `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.
 
 ## 2026-12-09 — Bấm logo ở menu bên về trang chủ
 
