@@ -218,7 +218,10 @@ function summarize(userId, from, to) {
   }
   return [...days.values()].map((entry) => {
     const stillIn = entry.open !== null && entry.ngay === today;
-    const total = entry.tong_phut + (stillIn ? officeMinutes(entry.open, now) : 0);
+    // Ngày đã qua có vào mà quên quẹt ra: như app gốc (AUTO_DEFAULT) tự coi là ra đúng giờ vừa đủ 8 giờ (không có đệm); đã đủ giờ từ trước thì coi là ra ngay lúc vào
+    const autoOut = entry.open !== null && entry.ngay < today;
+    const autoTime = autoOut ? (leaveTimeFor8h(entry.open, entry.tong_phut) ?? entry.open) : null;
+    const total = entry.tong_phut + (stillIn ? officeMinutes(entry.open, now) : autoOut ? officeMinutes(entry.open, autoTime) : 0);
     const { open, extendable, ...rest } = entry;
     // Đánh dấu lượt không tính: trong chuỗi vào chỉ lần đầu tính, trong chuỗi ra chỉ lần cuối tính
     entry.luot.forEach((record, index) => {
@@ -228,7 +231,8 @@ function summarize(userId, from, to) {
     });
     // Hôm nay mà chưa tới 16:30: chưa đủ 8 giờ cũng chưa đỏ (còn thời gian để bù)
     const beforeCutoff = entry.ngay === today && now.slice(11, 16) < CHECK_OUT_WINDOW[0];
-    const { canh_bao, sai_khung } = checkWindows(entry, stillIn, beforeCutoff);
+    const { canh_bao, sai_khung } = checkWindows(entry, stillIn || autoOut, beforeCutoff);
+    if (autoOut) canh_bao.push(`Quên quẹt ra, tự tính ra ${autoTime.slice(11, 19)}`);
     // Hôm nay: giờ sớm nhất ra về để vừa đủ 8 giờ (cộng vài phút đệm), tính từ giờ vào thật của bạn, không có mốc sàn 16:30.
     // Đang ra ngoài giữa ngày mà chưa đủ giờ thì tính như thể vào lại ngay bây giờ, nên giờ dự kiến lùi dần theo thời gian ở ngoài (như app gốc)
     let leave = {};
@@ -240,7 +244,7 @@ function summarize(userId, from, to) {
       const windowEnd = `${entry.ngay} ${CHECK_OUT_WINDOW[1]}:59`;
       leave = { ra_som_nhat: earliest, ra_qua_han: earliest > windowEnd || now > windowEnd, co_the_ra_ngay: stillIn && earliest <= now && now <= windowEnd };
     }
-    return { ...rest, ...leave, tong_phut: total, thieu_phut: Math.max(0, REQUIRED_MINUTES - total), du_phut: Math.max(0, total - REQUIRED_MINUTES), du_gio: total >= REQUIRED_MINUTES, canh_bao, sai_khung, chua_den_han: beforeCutoff && total < REQUIRED_MINUTES, dang_o_cong_ty: stillIn };
+    return { ...rest, ...leave, tong_phut: total, thieu_phut: Math.max(0, REQUIRED_MINUTES - total), du_phut: Math.max(0, total - REQUIRED_MINUTES), du_gio: total >= REQUIRED_MINUTES, canh_bao, sai_khung, chua_den_han: beforeCutoff && total < REQUIRED_MINUTES, ra_tu_dong: autoTime, dang_o_cong_ty: stillIn };
   }).sort((a, b) => (a.ngay < b.ngay ? 1 : -1));
 }
 

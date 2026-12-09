@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Quên quẹt ra: tự tính ra đúng giờ dự kiến (như AUTO_DEFAULT của app)
+
+- Ngày đã qua có "vào" mà không có "ra" trước đây tính 0 phút và báo "Thiếu lượt ra". Nay giống app: tự coi là ra đúng lúc vừa đủ 8 giờ (không đệm), tổng 8 giờ, ô xanh; giờ vào→ra tự tính hiện trên ô, thêm chú thích "Quên quẹt ra, tự tính ra HH:mm:ss" và dòng "Ra … (tự tính, quên quẹt)" ở tooltip/thẻ chi tiết. Trường API mới `ra_tu_dong`. Hôm nay không áp dụng (còn đang chờ ra). File đổi: `backend/attendance.js`, `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.
+
 ## 2026-12-09 — Giờ ra dự kiến bỏ mốc sàn 16:30
 
 - Theo yêu cầu: giờ ra dự kiến chỉ tính từ giờ vào (cộng thời gian ra ngoài, đệm 3 phút), không bị nâng lên 16:30. Đã đủ 8 giờ thì mốc là bây giờ ("Có thể ra về ngay"). Với ngày thường vào sớm đã được tính từ 07:30 nên kết quả gần như không đổi; khác ở ngày không làm tròn (thứ Bảy, Chủ nhật). File đổi: `backend/attendance.js`, `PROJECT_SPEC.md`.

@@ -81,6 +81,7 @@ function DayTooltip({ entry, title }) {
           {r.lap && <span className="opacity-70">(quẹt lặp, không tính)</span>}
         </div>
       ))}
+      {entry.ra_tu_dong && <div className="flex gap-2 tabular-nums opacity-80"><span className="w-8">Ra</span><span>{String(entry.ra_tu_dong).slice(11, 19)}</span><span>(tự tính, quên quẹt)</span></div>}
     </div>
   );
 }
@@ -98,7 +99,7 @@ function DayCell({ entry, day, month, year, isToday, title, showRuns = false }) 
       >
         <div className={`flex items-center justify-between gap-1 px-2 py-1 text-xs font-medium tabular-nums ${tone.head}`}>
           <span>{pad2(day)}/{pad2(month + 1)}</span>
-          <span>{hms(entry.vao_dau)} – {entry.dang_o_cong_ty ? '--:--:--' : hms(entry.ra_cuoi)}</span>
+          <span>{hms(entry.vao_dau)} – {entry.dang_o_cong_ty ? '--:--:--' : hms(entry.ra_tu_dong ?? entry.ra_cuoi)}</span>
         </div>
         <div className={`flex flex-1 items-start gap-2 px-2 py-2 ${tone.body}`}>
           <div className="flex w-10 shrink-0 flex-col items-center leading-tight">
@@ -122,6 +123,7 @@ function DayCell({ entry, day, month, year, isToday, title, showRuns = false }) 
                 {r.lap && <span className="opacity-70">(quẹt lặp, không tính)</span>}
               </div>
             ))}
+            {entry.ra_tu_dong && <div className="flex gap-2 opacity-80"><span className="w-8">Ra</span><span>{String(entry.ra_tu_dong).slice(11, 19)}</span><span>(tự tính, quên quẹt)</span></div>}
           </div>
         )}
       </div>
