@@ -122,7 +122,7 @@ const LUNCH_END = '13:00:00';
 
 // Khung giờ chấm công hợp lệ: vào 07:30-08:30, ra 16:30-17:30
 const CHECK_IN_WINDOW = ['07:30', '08:30'];
-const CHECK_OUT_WINDOW = ['16:30', '17:30'];
+const CHECK_OUT_WINDOW = ['16:30', '17:30']; // chỉ dùng mốc 16:30 (chú thích "Ra sớm"); app gốc không có khung giờ ra nên không còn mốc 17:30
 
 // Vào sớm hơn 07:30 (thứ Hai-thứ Sáu) thì tính giờ làm từ 07:30, như app Office Check-in; giờ vào thật vẫn được giữ để hiển thị và báo "Vào sớm"
 const COUNT_FROM = '07:30:00';
@@ -241,8 +241,8 @@ function summarize(userId, from, to) {
       const reached = stillIn ? leaveTimeFor8h(entry.open, entry.tong_phut) : leaveTimeFor8h(now, total);
       // Đã đủ 8 giờ rồi thì có thể ra ngay (mốc là bây giờ)
       const earliest = reached ? addMinutes(reached, LEAVE_BUFFER_MINUTES) : now;
-      const windowEnd = `${entry.ngay} ${CHECK_OUT_WINDOW[1]}:59`;
-      leave = { ra_som_nhat: earliest, ra_qua_han: earliest > windowEnd || now > windowEnd, co_the_ra_ngay: stillIn && earliest <= now && now <= windowEnd };
+      // App gốc không có khung giờ ra: không giới hạn muộn nhất, đủ giờ là ra được
+      leave = { ra_som_nhat: earliest, co_the_ra_ngay: stillIn && earliest <= now };
     }
     return { ...rest, ...leave, tong_phut: total, thieu_phut: Math.max(0, REQUIRED_MINUTES - total), du_phut: Math.max(0, total - REQUIRED_MINUTES), du_gio: total >= REQUIRED_MINUTES, canh_bao, sai_khung, chua_den_han: beforeCutoff && total < REQUIRED_MINUTES, ra_tu_dong: autoTime, dang_o_cong_ty: stillIn };
   }).sort((a, b) => (a.ngay < b.ngay ? 1 : -1));

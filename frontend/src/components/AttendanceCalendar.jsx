@@ -59,13 +59,10 @@ function overtimeText(entry) {
   return `Thiếu ${formatMinutes(entry.thieu_phut)}`;
 }
 
-// Chữ giờ ra về dự kiến cho hôm nay: giờ sớm nhất ra để đủ 8 giờ và vẫn trong khung ra 16:30-17:30; đang ra ngoài thì tính như vào lại ngay bây giờ
+// Chữ giờ ra về dự kiến cho hôm nay: giờ sớm nhất ra để đủ 8 giờ (không có khung giờ ra muộn nhất); đang ra ngoài thì tính như vào lại ngay bây giờ
 function leaveHintText(entry) {
   if (entry.co_the_ra_ngay) return 'Có thể ra về ngay';
-  const time = String(entry.ra_som_nhat).slice(11, 19);
-  const over = time.slice(0, 5) > '17:30';
-  if (entry.ra_qua_han && !over) return 'Đã quá 17:30';
-  const text = `Dự kiến ra ${time}${entry.ra_qua_han ? ' (quá 17:30)' : ''}`;
+  const text = `Dự kiến ra ${String(entry.ra_som_nhat).slice(11, 19)}`;
   return entry.dang_o_cong_ty ? text : `Vào lại ngay: ${text}`;
 }
 

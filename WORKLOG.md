@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Bỏ mốc 17:30 của giờ ra (theo app gốc)
+
+- App Office Check-in không có khung giờ ra, nên bỏ "Đã quá 17:30", "(quá 17:30)" và trường `ra_qua_han`; "Có thể ra về ngay" không còn giới hạn muộn nhất. Chú thích "Ra sớm" (trước 16:30) giữ như người dùng chọn trước đó. File đổi: `backend/attendance.js`, `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.
+
 ## 2026-12-09 — Quên quẹt ra: tự tính ra đúng giờ dự kiến (như AUTO_DEFAULT của app)
 
 - Ngày đã qua có "vào" mà không có "ra" trước đây tính 0 phút và báo "Thiếu lượt ra". Nay giống app: tự coi là ra đúng lúc vừa đủ 8 giờ (không đệm), tổng 8 giờ, ô xanh; giờ vào→ra tự tính hiện trên ô, thêm chú thích "Quên quẹt ra, tự tính ra HH:mm:ss" và dòng "Ra … (tự tính, quên quẹt)" ở tooltip/thẻ chi tiết. Trường API mới `ra_tu_dong`. Hôm nay không áp dụng (còn đang chờ ra). File đổi: `backend/attendance.js`, `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.
