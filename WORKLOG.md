@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — API chấm công nhận ISO 8601 có múi giờ
+
+- `attendance.js` `normalizeTime`: `thoi_gian` nhận ISO 8601 kèm múi giờ (`Z`, `+07:00`, `+0700`, `+07`, có phần thập phân giây) và đổi sang giờ local của máy chủ; không múi giờ thì tính là giờ Việt Nam. Lý do: định dạng "ISO 8601" của Phím tắt iPhone luôn kèm múi giờ nên trước đó bị từ chối. Cập nhật hướng dẫn trong trang Chấm công, mục 6.11 PROJECT_SPEC.md. Thử bằng bản chạy máy cục bộ (+07:00, Z, -05:00, +0700, giây lẻ, giờ/ngày sai, độ lệch sai, tương lai).
+
 ## 2026-12-09 — Admin xem lại được API key của mọi tài khoản
 
 - Theo yêu cầu: người dùng chỉ thấy khóa đầy đủ một lần lúc tạo; quản trị viên xem lại được khóa của mọi tài khoản. Cột `api_keys.khoa_ma_hoa` (AES-256-GCM, khóa mã hóa từ `API_KEY_SECRET` hoặc file `api-key.secret` cạnh database; migration `addColumnIfMissing`), API `GET /api/api-keys/all` (trong `ADMIN_ONLY_RULES`), bảng key của admin có cột Chủ key, nút ẩn/hiện và sao chép khóa. Key tạo trước thay đổi này không có bản mã hóa nên không xem lại được. Đánh đổi bảo mật: khóa không còn chỉ tồn tại dưới dạng băm một chiều, ai có cả database lẫn file `api-key.secret` đều đọc được khóa. Thử 10 tình huống API và giao diện (admin/user) trên bản chạy máy cục bộ.

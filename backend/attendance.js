@@ -48,16 +48,33 @@ function parseDay(value, name) {
 // Thời điểm "bây giờ" theo giờ local của máy chủ, dạng 'YYYY-MM-DD HH:mm:ss'
 const nowText = (modifier = '+0 seconds') => db.prepare("SELECT datetime('now','localtime', ?) AS t").get(modifier).t;
 
-// Chuẩn hóa thời gian gửi lên (giờ Việt Nam, không múi giờ) về 'YYYY-MM-DD HH:mm:ss'; không gửi thì lấy giờ hiện tại
+// Chuẩn hóa thời gian gửi lên về 'YYYY-MM-DD HH:mm:ss' theo giờ local của máy chủ (giờ Việt Nam); không gửi thì lấy giờ hiện tại.
+// Nhận ISO 8601 (YYYY-MM-DDTHH:mm[:ss[.fff]] kèm múi giờ Z, +07:00, +0700 hoặc +07 — như định dạng ISO 8601 của Phím tắt iPhone) và dạng cách bằng khoảng trắng;
+// không kèm múi giờ thì coi là giờ Việt Nam; có múi giờ thì đổi sang giờ local của máy chủ.
+const pad2 = (n) => String(n).padStart(2, '0');
 function normalizeTime(value) {
   if (value === undefined || value === null || value === '') return nowText();
-  const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(String(value).trim());
-  const message = 'thoi_gian phải có dạng YYYY-MM-DD HH:mm (giờ Việt Nam, không kèm múi giờ)';
+  const message = 'thoi_gian phải theo ISO 8601, ví dụ 2026-12-09T08:30:00+07:00 hoặc 2026-12-09 08:30 (không kèm múi giờ thì tính là giờ Việt Nam)';
+  const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2})(?:[.,]\d+)?)?\s*(Z|[+-]\d{2}(?::?\d{2})?)?$/i.exec(String(value).trim());
   if (!match) throw bad(message);
-  const [, y, mo, d, h, mi, s = '00'] = match;
-  const date = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s)));
-  const text = `${y}-${mo}-${d} ${h}:${mi}:${s}`;
-  if (date.toISOString().slice(0, 19).replace('T', ' ') !== text) throw bad(message);
+  const [, y, mo, d, h, mi, s = '00', zone] = match;
+  const wall = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s)));
+  // Các thành phần phải là ngày giờ có thật (loại 2026-02-31, 25:00)
+  if (wall.toISOString().slice(0, 19) !== `${y}-${mo}-${d}T${h}:${mi}:${s}`) throw bad(message);
+  let text = `${y}-${mo}-${d} ${h}:${mi}:${s}`;
+  if (zone) {
+    // Có múi giờ: Z = UTC, còn lại là độ lệch so với UTC; đổi sang giờ local của máy chủ
+    let offset = 0;
+    if (zone.toUpperCase() !== 'Z') {
+      const digits = zone.slice(1).replace(':', '');
+      const offsetHours = Number(digits.slice(0, 2));
+      const offsetMinutes = Number(digits.slice(2) || '0');
+      if (offsetHours > 14 || offsetMinutes > 59) throw bad(message);
+      offset = (zone[0] === '-' ? -1 : 1) * (offsetHours * 60 + offsetMinutes);
+    }
+    const instant = new Date(wall.getTime() - offset * 60000);
+    text = `${instant.getFullYear()}-${pad2(instant.getMonth() + 1)}-${pad2(instant.getDate())} ${pad2(instant.getHours())}:${pad2(instant.getMinutes())}:${pad2(instant.getSeconds())}`;
+  }
   if (text > nowText('+1 day')) throw bad('thoi_gian không được ở tương lai quá 1 ngày');
   return text;
 }

@@ -191,13 +191,13 @@ function ApiKeysPanel() {
 
       <div className="flex flex-col gap-2 rounded-[8px] border border-(--color-border) bg-(--color-background-muted) p-4">
         <Text weight="semibold">Cách gọi</Text>
-        <Text color="secondary">Gửi <b>POST</b> tới địa chỉ dưới đây kèm header <code className="font-mono">Authorization: Bearer &lt;API key&gt;</code>. Giờ vào/ra là giờ Việt Nam; bỏ trống thì lấy giờ lúc nhận.</Text>
+        <Text color="secondary">Gửi <b>POST</b> tới địa chỉ dưới đây kèm header <code className="font-mono">Authorization: Bearer &lt;API key&gt;</code>. Thời gian có múi giờ thì được đổi sang giờ Việt Nam, không có múi giờ thì tính là giờ Việt Nam; bỏ trống thì lấy giờ lúc nhận.</Text>
         <div className="flex flex-wrap items-center gap-2">
           <code className="break-all font-mono">{endpoint}</code>
           <Button label="Sao chép địa chỉ" size="sm" icon={<Icon icon={Copy} />} onClick={() => copy(endpoint, 'Đã sao chép địa chỉ')} />
         </div>
         <ul className="list-disc pl-5">
-          <li><Text color="secondary">Body JSON (tùy chọn): <code className="font-mono">loai</code> = <code className="font-mono">vao</code> hoặc <code className="font-mono">ra</code> (bỏ trống thì tự đảo so với lượt trước), <code className="font-mono">thoi_gian</code> = <code className="font-mono">YYYY-MM-DD HH:mm</code>, <code className="font-mono">ghi_chu</code>.</Text></li>
+          <li><Text color="secondary">Body JSON (tùy chọn): <code className="font-mono">loai</code> = <code className="font-mono">vao</code> hoặc <code className="font-mono">ra</code> (bỏ trống thì tự đảo so với lượt trước), <code className="font-mono">thoi_gian</code> theo ISO 8601 (ví dụ <code className="font-mono">2026-12-09T08:30:00+07:00</code>, kiểu "ISO 8601" của Phím tắt iPhone dùng được luôn), <code className="font-mono">ghi_chu</code>.</Text></li>
           <li><Text color="secondary">Gọn hơn, không cần body: <code className="font-mono">POST {endpoint}/vao</code>, <code className="font-mono">/ra</code> hoặc <code className="font-mono">/toggle</code>.</Text></li>
           <li><Text color="secondary">Xem trạng thái: <code className="font-mono">GET {endpoint}/status</code>.</Text></li>
         </ul>
