@@ -1,0 +1,256 @@
+// Chấm công vào/ra công ty: API cho giao diện (cần đăng nhập), quản lý API key cá nhân và API công khai cho hệ thống bên ngoài (dùng API key).
+import crypto from 'node:crypto';
+import express from 'express';
+import { db } from './db.js';
+import { handle } from './auth.js';
+
+// ===== Tiện ích lỗi / đọc tham số =====
+
+// Lỗi 400
+function bad(message) {
+  const error = new Error(message);
+  error.invalid = true;
+  return error;
+}
+
+// Lỗi có mã HTTP rõ ràng (error handler của server.js đọc error.status)
+function fail(status, message) {
+  const error = new Error(message);
+  error.status = status;
+  return error;
+}
+
+// Body phải là object (cho phép body rỗng của lời gọi không kèm dữ liệu)
+function bodyOf(req) {
+  if (req.body === undefined || req.body === null) return {};
+  if (typeof req.body !== 'object' || Array.isArray(req.body)) throw bad('Dữ liệu gửi lên phải là object');
+  return req.body;
+}
+
+// id trên URL phải là số nguyên dương
+function parseId(value) {
+  const id = Number(value);
+  if (!Number.isSafeInteger(id) || id <= 0) throw bad('id không hợp lệ');
+  return id;
+}
+
+// Ngày YYYY-MM-DD có thật
+function parseDay(value, name) {
+  if (value === undefined || value === '') return undefined;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
+  const date = match ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))) : null;
+  if (!date || date.toISOString().slice(0, 10) !== value) throw bad(`${name} phải có dạng YYYY-MM-DD`);
+  return value;
+}
+
+// Thời điểm "bây giờ" theo giờ local của máy chủ, dạng 'YYYY-MM-DD HH:mm:ss'
+const nowText = (modifier = '+0 seconds') => db.prepare("SELECT datetime('now','localtime', ?) AS t").get(modifier).t;
+
+// Chuẩn hóa thời gian gửi lên (giờ Việt Nam, không múi giờ) về 'YYYY-MM-DD HH:mm:ss'; không gửi thì lấy giờ hiện tại
+function normalizeTime(value) {
+  if (value === undefined || value === null || value === '') return nowText();
+  const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(String(value).trim());
+  const message = 'thoi_gian phải có dạng YYYY-MM-DD HH:mm (giờ Việt Nam, không kèm múi giờ)';
+  if (!match) throw bad(message);
+  const [, y, mo, d, h, mi, s = '00'] = match;
+  const date = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s)));
+  const text = `${y}-${mo}-${d} ${h}:${mi}:${s}`;
+  if (date.toISOString().slice(0, 19).replace('T', ' ') !== text) throw bad(message);
+  if (text > nowText('+1 day')) throw bad('thoi_gian không được ở tương lai quá 1 ngày');
+  return text;
+}
+
+// Đọc loại vào/ra; chấp nhận vao|ra|in|out, trả undefined nếu để trống hoặc 'toggle' (tự đảo theo bản ghi cuối)
+function parseType(value) {
+  if (value === undefined || value === null || value === '') return undefined;
+  const text = String(value).toLowerCase();
+  if (text === 'vao' || text === 'in') return 'vao';
+  if (text === 'ra' || text === 'out') return 'ra';
+  if (text === 'toggle') return undefined;
+  throw bad('loai phải là vao hoặc ra (hoặc bỏ trống để tự đảo)');
+}
+
+// ===== Dữ liệu chấm công =====
+
+// Bản ghi cuối cùng của một người (theo thời gian)
+function lastRecord(userId) {
+  return db.prepare('SELECT id, loai, thoi_gian FROM cham_cong WHERE user_id = ? ORDER BY thoi_gian DESC, id DESC LIMIT 1').get(userId) ?? null;
+}
+
+// Trạng thái hiện tại: đang ở công ty nếu bản ghi cuối là "vào"
+function statusOf(userId) {
+  const last = lastRecord(userId);
+  return { dang_o_cong_ty: last?.loai === 'vao', lan_cuoi: last };
+}
+
+// Thêm một lượt vào/ra; không nói rõ loại thì đảo ngược bản ghi cuối (chưa có gì → vào)
+function addRecord(userId, { loai, thoi_gian, ghi_chu, nguon }) {
+  const note = ghi_chu === undefined || ghi_chu === null ? '' : String(ghi_chu).trim();
+  if (note.length > 500) throw bad('ghi_chu tối đa 500 ký tự');
+  const time = normalizeTime(thoi_gian);
+  const type = parseType(loai) ?? (lastRecord(userId)?.loai === 'vao' ? 'ra' : 'vao');
+  const result = db.prepare('INSERT INTO cham_cong (user_id, loai, thoi_gian, nguon, ghi_chu) VALUES (?, ?, ?, ?, ?)').run(userId, type, time, nguon, note);
+  return { id: Number(result.lastInsertRowid), loai: type, thoi_gian: time, nguon, ghi_chu: note };
+}
+
+// Số phút giữa hai thời điểm 'YYYY-MM-DD HH:mm:ss'
+const minutesBetween = (from, to) => Math.max(0, Math.round((new Date(to.replace(' ', 'T')) - new Date(from.replace(' ', 'T'))) / 60000));
+
+// Tổng hợp theo ngày: lần vào đầu, lần ra cuối, tổng phút ở công ty (ghép từng cặp vào→ra trong ngày; lần vào chưa có ra của hôm nay tính tới hiện tại)
+function summarize(userId, from, to) {
+  const rows = db.prepare(`SELECT id, loai, thoi_gian FROM cham_cong WHERE user_id = ? AND date(thoi_gian) >= ? AND date(thoi_gian) <= ? ORDER BY thoi_gian, id`).all(userId, from, to);
+  const today = nowText().slice(0, 10);
+  const now = nowText();
+  const days = new Map();
+  for (const row of rows) {
+    const day = row.thoi_gian.slice(0, 10);
+    if (!days.has(day)) days.set(day, { ngay: day, vao_dau: null, ra_cuoi: null, so_lan_vao: 0, tong_phut: 0, dang_o_cong_ty: false, open: null });
+    const entry = days.get(day);
+    if (row.loai === 'vao') {
+      entry.so_lan_vao += 1;
+      if (!entry.vao_dau) entry.vao_dau = row.thoi_gian;
+      if (!entry.open) entry.open = row.thoi_gian;
+    } else {
+      entry.ra_cuoi = row.thoi_gian;
+      if (entry.open) { entry.tong_phut += minutesBetween(entry.open, row.thoi_gian); entry.open = null; }
+    }
+  }
+  return [...days.values()].map((entry) => {
+    const stillIn = entry.open !== null && entry.ngay === today;
+    const total = entry.tong_phut + (stillIn ? minutesBetween(entry.open, now) : 0);
+    const { open, ...rest } = entry;
+    return { ...rest, tong_phut: total, dang_o_cong_ty: stillIn };
+  }).sort((a, b) => (a.ngay < b.ngay ? 1 : -1));
+}
+
+// ===== API cho giao diện: /api/attendance (cần đăng nhập, chỉ dữ liệu của chính mình) =====
+
+export const attendanceRouter = express.Router();
+
+// Trạng thái hiện tại (đang ở công ty hay đã ra)
+attendanceRouter.get('/status', handle((req, res) => res.json(statusOf(req.user.id))));
+
+// Danh sách lượt vào/ra mới nhất trước: lọc theo from/to (ngày), phân trang
+attendanceRouter.get('/', handle((req, res) => {
+  const from = parseDay(req.query.from, 'from') ?? '0000-01-01';
+  const to = parseDay(req.query.to, 'to') ?? '9999-12-31';
+  const page = req.query.page === undefined ? 1 : Number(req.query.page);
+  const limit = req.query.limit === undefined ? 50 : Number(req.query.limit);
+  if (!Number.isSafeInteger(page) || page < 1) throw bad('page không hợp lệ');
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200) throw bad('limit phải từ 1 đến 200');
+  const where = 'user_id = ? AND date(thoi_gian) >= ? AND date(thoi_gian) <= ?';
+  const total = db.prepare(`SELECT COUNT(*) AS n FROM cham_cong WHERE ${where}`).get(req.user.id, from, to).n;
+  const items = db.prepare(`SELECT id, loai, thoi_gian, nguon, ghi_chu FROM cham_cong WHERE ${where} ORDER BY thoi_gian DESC, id DESC LIMIT ? OFFSET ?`)
+    .all(req.user.id, from, to, limit, (page - 1) * limit);
+  res.json({ items, total });
+}));
+
+// Tổng hợp theo ngày trong khoảng from..to (mặc định 31 ngày gần nhất, tối đa 366 ngày)
+attendanceRouter.get('/summary', handle((req, res) => {
+  const to = parseDay(req.query.to, 'to') ?? nowText().slice(0, 10);
+  const from = parseDay(req.query.from, 'from') ?? db.prepare("SELECT date(?, '-30 days') AS d").get(to).d;
+  if (from > to) throw bad('from không được sau to');
+  if (db.prepare('SELECT julianday(?) - julianday(?) AS n').get(to, from).n > 366) throw bad('Khoảng thời gian tối đa 366 ngày');
+  res.json({ items: summarize(req.user.id, from, to) });
+}));
+
+// Ghi một lượt vào/ra từ giao diện (loại bỏ trống thì tự đảo; có thể ghi bù với thoi_gian)
+attendanceRouter.post('/', handle((req, res) => {
+  const body = bodyOf(req);
+  res.status(201).json(addRecord(req.user.id, { loai: body.loai, thoi_gian: body.thoi_gian, ghi_chu: body.ghi_chu, nguon: 'web' }));
+}));
+
+// Xóa một lượt (chỉ của mình)
+attendanceRouter.delete('/:id', handle((req, res) => {
+  const id = parseId(req.params.id);
+  const result = db.prepare('DELETE FROM cham_cong WHERE id = ? AND user_id = ?').run(id, req.user.id);
+  if (result.changes === 0) throw Object.assign(new Error('Không tìm thấy lượt chấm công'), { notFound: true });
+  res.status(204).end();
+}));
+
+// ===== API key cá nhân: /api/api-keys (cần đăng nhập) =====
+
+const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
+
+export const apiKeysRouter = express.Router();
+
+// Danh sách key của mình (không bao giờ trả lại khóa đầy đủ)
+apiKeysRouter.get('/', handle((req, res) => {
+  const items = db.prepare('SELECT id, ten, tien_to, tao_luc, dung_lan_cuoi FROM api_keys WHERE user_id = ? ORDER BY id DESC').all(req.user.id);
+  res.json({ items });
+}));
+
+// Tạo key mới: khóa đầy đủ chỉ hiện đúng một lần ở phản hồi này, DB chỉ lưu SHA-256
+apiKeysRouter.post('/', handle((req, res) => {
+  const name = String(bodyOf(req).ten ?? '').trim();
+  if (!name) throw bad('Vui lòng nhập tên cho key');
+  if (name.length > 100) throw bad('Tên key tối đa 100 ký tự');
+  if (db.prepare('SELECT COUNT(*) AS n FROM api_keys WHERE user_id = ?').get(req.user.id).n >= 10) throw bad('Mỗi tài khoản tối đa 10 key');
+  const key = `ck_${crypto.randomBytes(24).toString('hex')}`;
+  const result = db.prepare('INSERT INTO api_keys (user_id, ten, tien_to, ma_bam) VALUES (?, ?, ?, ?)').run(req.user.id, name, key.slice(0, 9), sha256(key));
+  res.status(201).json({ id: Number(result.lastInsertRowid), ten: name, tien_to: key.slice(0, 9), khoa: key });
+}));
+
+// Xóa key của mình (hệ thống bên ngoài dùng key đó sẽ bị từ chối ngay)
+apiKeysRouter.delete('/:id', handle((req, res) => {
+  const id = parseId(req.params.id);
+  const result = db.prepare('DELETE FROM api_keys WHERE id = ? AND user_id = ?').run(id, req.user.id);
+  if (result.changes === 0) throw Object.assign(new Error('Không tìm thấy key'), { notFound: true });
+  res.status(204).end();
+}));
+
+// ===== API công khai cho hệ thống bên ngoài: /api/external (xác thực bằng API key) =====
+
+const keyFailures = new Map(); // IP -> { count, since }
+const MAX_KEY_FAILURES = 30;
+const KEY_WINDOW_MS = 15 * 60 * 1000;
+
+// Đã sai key quá nhiều lần từ IP này trong 15 phút chưa
+function isKeyBlocked(ip) {
+  const entry = keyFailures.get(ip);
+  if (!entry) return false;
+  if (Date.now() - entry.since > KEY_WINDOW_MS) { keyFailures.delete(ip); return false; }
+  return entry.count >= MAX_KEY_FAILURES;
+}
+
+// Ghi nhận một lần sai key
+function recordKeyFailure(ip) {
+  const entry = keyFailures.get(ip);
+  if (!entry || Date.now() - entry.since > KEY_WINDOW_MS) keyFailures.set(ip, { count: 1, since: Date.now() });
+  else entry.count += 1;
+}
+
+// Lấy key từ header Authorization: Bearer <key> hoặc X-API-Key, tra theo SHA-256, gán req.apiUser
+function requireApiKey(req, res, next) {
+  const ip = req.ip ?? req.socket.remoteAddress ?? '';
+  if (isKeyBlocked(ip)) return next(fail(429, 'Sai API key quá nhiều lần, thử lại sau 15 phút'));
+  const header = req.get('authorization') ?? '';
+  const key = (/^Bearer\s+(\S+)$/i.exec(header)?.[1] ?? req.get('x-api-key') ?? '').trim();
+  const row = key
+    ? db.prepare(`SELECT k.id AS key_id, u.id, u.ten_dang_nhap FROM api_keys k JOIN users u ON u.id = k.user_id WHERE k.ma_bam = ?`).get(sha256(key))
+    : null;
+  if (!row) { recordKeyFailure(ip); return next(fail(401, 'API key không hợp lệ hoặc thiếu (gửi header Authorization: Bearer <key>)')); }
+  db.prepare("UPDATE api_keys SET dung_lan_cuoi = datetime('now','localtime') WHERE id = ?").run(row.key_id);
+  req.apiUser = { id: row.id, ten_dang_nhap: row.ten_dang_nhap };
+  return next();
+}
+
+export const externalRouter = express.Router();
+externalRouter.use(requireApiKey);
+
+// Ghi một lượt vào/ra: POST /api/external/attendance với body { loai?, thoi_gian?, ghi_chu? }
+externalRouter.post('/attendance', handle((req, res) => {
+  const body = bodyOf(req);
+  const record = addRecord(req.apiUser.id, { loai: body.loai ?? req.query.loai, thoi_gian: body.thoi_gian ?? req.query.thoi_gian, ghi_chu: body.ghi_chu ?? req.query.ghi_chu, nguon: 'api' });
+  res.status(201).json({ ...record, nguoi: req.apiUser.ten_dang_nhap, ...statusOf(req.apiUser.id) });
+}));
+
+// Bản gọn cho lệnh không có body: POST /api/external/attendance/vao | ra | toggle
+externalRouter.post('/attendance/:loai', handle((req, res) => {
+  const body = bodyOf(req);
+  const record = addRecord(req.apiUser.id, { loai: req.params.loai, thoi_gian: body.thoi_gian ?? req.query.thoi_gian, ghi_chu: body.ghi_chu ?? req.query.ghi_chu, nguon: 'api' });
+  res.status(201).json({ ...record, nguoi: req.apiUser.ten_dang_nhap, ...statusOf(req.apiUser.id) });
+}));
+
+// Xem trạng thái hiện tại của chủ key
+externalRouter.get('/attendance/status', handle((req, res) => res.json({ nguoi: req.apiUser.ten_dang_nhap, ...statusOf(req.apiUser.id) })));

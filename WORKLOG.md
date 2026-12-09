@@ -2,6 +2,11 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Trang Chấm công và API ghi giờ từ bên ngoài
+
+- Backend: `attendance.js` mới (bảng `cham_cong`, `api_keys` thêm vào `schema.sql`); router `/api/attendance` (ghi/xem/xóa lượt của chính mình, tổng hợp theo ngày), `/api/api-keys` (tạo/xem/xóa key, khóa đầy đủ chỉ hiện một lần, DB lưu SHA-256), `/api/external` (gắn trước `requireLogin`, xác thực API key, giới hạn 30 lần sai/15 phút/IP): `POST /api/external/attendance[/vao|ra|toggle]`, `GET /api/external/attendance/status`. Frontend: trang `/cham-cong` (`Attendance.jsx`), mục menu "Chấm công", `DateTimeField` được export để ghi bù. Mục 6.11 và 7.5 của PROJECT_SPEC.md.
+- Thử bằng bản chạy máy cục bộ: 27 tình huống API đạt (401/429, key không lộ khóa, tự đảo vào/ra, ghi bù giờ, định dạng giờ sai/múi giờ/tương lai, ghi chú dài, tách dữ liệu giữa hai tài khoản, xóa key) và xem giao diện (tạo key, gọi API ngoài bằng key, tổng hợp 8 giờ 35 phút).
+
 ## 2026-11-30 — Kéo thả đổi vị trí mục mẫu checklist
 
 - `ChecklistTemplateEditor.jsx`: mỗi mục có tay cầm kéo (icon GripVertical), kéo bằng chuột rồi thả lên mục khác để đổi vị trí (HTML5 drag-and-drop gốc, không thêm thư viện); mục đang kéo mờ đi, mục đích hiện nền nhạt; vẫn giữ nút Lên/Xuống. Sau khi kéo vẫn phải bấm Lưu mẫu. Đã thử bằng bản chạy máy cục bộ (kéo mục 1 xuống vị trí 3).

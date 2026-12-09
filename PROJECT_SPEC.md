@@ -54,14 +54,14 @@ dashboard_personal/
   backend/seed.js  backend/seed-data.example.json  backend/seed-data.json   (seed-data.json chứa danh sách Dev thật + mẫu checklist riêng, KHÔNG commit)
   .claude/rules/RULES.md   .claude/settings.json
   backend/
-    package.json  schema.sql  db.js  server.js  auth.js  noteHtml.js  backups.js  backup.js  create-user.js
+    package.json  schema.sql  db.js  server.js  auth.js  attendance.js  noteHtml.js  backups.js  backup.js  create-user.js
     tasks.db            (tự tạo, không commit)    backups/ (không commit)
   frontend/
     package.json  vite.config.js  index.html
     src/
       main.jsx  App.jsx  index.css  astryx-themes.js (sinh bởi `astryx theme add`)  api.js  constants.js  reportStatus.js  noteHtml.js
       useDataItems.js  usePageSize.js  useReportSummary.js
-      pages/        TaskList TaskNew TaskDetail EndOfDay Archive Checklist StatusManager DataManager DeletedTasks Settings Accounts Login ForceChangePassword
+      pages/        TaskList TaskNew TaskDetail EndOfDay Archive Attendance Checklist StatusManager DataManager DeletedTasks Settings Accounts Login ForceChangePassword
       components/   ApplyTemplatePanel AuthContext AuthGate ChecklistBox ChecklistOverview ChecklistTemplateEditor
                     DataTable DialogContext IssueForm IssueRow Pagination PasswordField PicTransfer ProgressBar
                     PwireLink RequireAdmin RichNoteEditor RouterLink RowMenu SelectAllCheckbox StateMessage StatusBadge
@@ -237,6 +237,29 @@ CREATE TABLE IF NOT EXISTS sessions (
   het_han TEXT NOT NULL
 );
 
+-- Chấm công vào/ra công ty của từng tài khoản (nguon: nhập tay ở web hay gửi từ bên ngoài qua API key)
+CREATE TABLE IF NOT EXISTS cham_cong (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  loai TEXT NOT NULL CHECK (loai IN ('vao','ra')),
+  thoi_gian TEXT NOT NULL,                      -- 'YYYY-MM-DD HH:mm:ss' giờ local
+  nguon TEXT NOT NULL DEFAULT 'web' CHECK (nguon IN ('web','api')),
+  ghi_chu TEXT NOT NULL DEFAULT '',
+  tao_luc TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+
+-- API key cá nhân để hệ thống bên ngoài ghi chấm công; chỉ lưu SHA-256 của khóa, không lưu khóa gốc
+CREATE TABLE IF NOT EXISTS api_keys (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  ten TEXT NOT NULL,
+  tien_to TEXT NOT NULL,                        -- 9 ký tự đầu của khóa để nhận diện trong danh sách
+  ma_bam TEXT NOT NULL UNIQUE,                  -- SHA-256 hex của khóa
+  tao_luc TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  dung_lan_cuoi TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_cham_cong_user ON cham_cong(user_id, thoi_gian);
 CREATE INDEX IF NOT EXISTS idx_tasks_trang_thai ON tasks(trang_thai);
 CREATE INDEX IF NOT EXISTS idx_checklist_task ON checklist_items(task_id);
 CREATE INDEX IF NOT EXISTS idx_issues_task ON issues(task_id);
@@ -268,7 +291,7 @@ CREATE INDEX IF NOT EXISTS idx_task_history_task ON task_history(task_id, id);
 - Lỗi luôn dạng `{ "error": "mô tả ngắn" }`: `400` dữ liệu sai/thiếu, `401` chưa đăng nhập, `403` thiếu quyền, `404` không thấy, `429` đăng nhập sai quá nhiều, `500` lỗi server (chỉ ghi `error.code ?? error.name` ra log, không lộ chi tiết, không ghi dữ liệu task vào log). JSON hỏng → 400 `JSON không hợp lệ`; body quá lớn → 400 `Dữ liệu quá lớn`. Đường dẫn `/api/...` không khớp → 404 `Không tìm thấy API`. Lỗi từ lớp database dùng cờ `error.invalid` (→ 400) và `error.notFound` (→ 404).
 - `parseId`: id URL phải là số nguyên dương (an toàn), không thì 400 `id không hợp lệ`.
 - Body phải là object (`getBody`).
-- **Thứ tự middleware:** `app.use('/api/auth', authRouter)` → `app.use('/api', requireLogin, enforcePasswordChange, enforceRoles)` → `app.use('/api/users', usersRouter)` → các route khác.
+- **Thứ tự middleware:** `app.use('/api/auth', authRouter)` → `app.use('/api/external', externalRouter)` (API key, không cần phiên) → `app.use('/api', requireLogin, enforcePasswordChange, enforceRoles)` → `app.use('/api/users', usersRouter)` → các route khác.
 - **Phân trang:** `page` mặc định 1 (số nguyên ≥ 1), `limit` mặc định 50, `1..200`, sai → 400 `page không hợp lệ` / `limit phải từ 1 đến 200`.
 
 ### 5.1 Kiểm tra dữ liệu task
@@ -412,6 +435,14 @@ Logic ở `backend/backups.js` (dùng chung với lệnh `backup.js`). Thư mụ
 - `GET /api/backups/:ten` → tải file (`Content-Disposition: attachment`).
 - `DELETE /api/backups/:ten` → 204.
 
+### 6.11 Chấm công và API cho hệ thống bên ngoài (`backend/attendance.js`)
+
+Mỗi tài khoản có nhật ký vào/ra công ty riêng (bảng `cham_cong`); **chỉ thấy và xóa được dữ liệu của chính mình** (kể cả admin). Thời gian lưu `YYYY-MM-DD HH:mm:ss` giờ local của máy chủ.
+- Quy tắc ghi một lượt: `loai` = `vao` | `ra` (chấp nhận `in`/`out`; bỏ trống hoặc `toggle` thì **đảo ngược lượt cuối cùng**, chưa có lượt nào → `vao`); `thoi_gian` tùy chọn dạng `YYYY-MM-DD HH:mm[:ss]` (có thể dùng `T`), là giờ Việt Nam, **không** chấp nhận múi giờ (`Z`, `+07:00`), phải là ngày giờ có thật và không quá 1 ngày ở tương lai, bỏ trống thì lấy giờ hiện tại → 400 `thoi_gian phải có dạng YYYY-MM-DD HH:mm (giờ Việt Nam, không kèm múi giờ)`; `ghi_chu` ≤ 500 ký tự.
+- API cho giao diện (cần đăng nhập): `GET /api/attendance/status` → `{ dang_o_cong_ty, lan_cuoi }`; `GET /api/attendance?from&to&page&limit` → `{ items, total }` (mới nhất trước; `from`/`to` dạng `YYYY-MM-DD`); `GET /api/attendance/summary?from&to` → `{ items: [{ ngay, vao_dau, ra_cuoi, so_lan_vao, tong_phut, dang_o_cong_ty }] }` (mặc định 31 ngày gần nhất, tối đa 366 ngày; `tong_phut` = tổng các cặp vào→ra trong ngày, lần vào chưa có ra của hôm nay tính tới hiện tại); `POST /api/attendance` `{ loai?, thoi_gian?, ghi_chu? }` → 201 (nguồn `web`); `DELETE /api/attendance/:id` → 204 (không phải của mình → 404).
+- **API key cá nhân** (cần đăng nhập): `GET /api/api-keys` → `{ items: [{ id, ten, tien_to, tao_luc, dung_lan_cuoi }] }` (không bao giờ trả khóa đầy đủ); `POST /api/api-keys` `{ ten }` → 201 `{ id, ten, tien_to, khoa }` (khóa dạng `ck_<48 ký tự hex>`, **chỉ hiện một lần** ở phản hồi này, DB chỉ lưu SHA-256; tên bắt buộc ≤ 100; tối đa 10 key/tài khoản); `DELETE /api/api-keys/:id` → 204. Xóa tài khoản thì xóa luôn key và dữ liệu chấm công (`ON DELETE CASCADE`).
+- **API công khai cho bên ngoài** (`/api/external`, gắn trước `requireLogin`, xác thực bằng header `Authorization: Bearer <key>` hoặc `X-API-Key: <key>`; thiếu/sai key → 401 `API key không hợp lệ hoặc thiếu (gửi header Authorization: Bearer <key>)`; sai quá 30 lần từ một IP trong 15 phút → 429 `Sai API key quá nhiều lần, thử lại sau 15 phút`; mỗi lần đúng cập nhật `dung_lan_cuoi`): `POST /api/external/attendance` (body `{ loai?, thoi_gian?, ghi_chu? }`, các giá trị cũng đọc được từ query string), `POST /api/external/attendance/:loai` (`vao` | `ra` | `in` | `out` | `toggle`, không cần body), đều trả 201 `{ id, loai, thoi_gian, nguon: 'api', ghi_chu, nguoi, dang_o_cong_ty, lan_cuoi }`; `GET /api/external/attendance/status` → `{ nguoi, dang_o_cong_ty, lan_cuoi }`. Bản ghi của key thuộc về tài khoản chủ key.
+
 ### 6.7 Nhật ký thay đổi (`task_history`)
 
 Ghi **trong cùng transaction** với thay đổi; chỉ ghi khi giá trị thực sự đổi. Mỗi dòng ghi thêm **người thay đổi** = tên đăng nhập của người gọi API (middleware đặt `AsyncLocalStorage` sau `enforceRoles`, `addHistory` và các câu `INSERT … SELECT` đổi tên trạng thái/Dev đọc từ đó); lệnh chạy tay (seed, backup) thì `NULL`. Là bản chụp lúc ghi, đổi hay xóa tài khoản sau đó không đổi dòng cũ. `ALTER TABLE` thêm cột cho DB cũ (dòng cũ `NULL`, giao diện hiện `—`). `loai`: `task` (thông tin), `tien_do`, `checklist`, `van_de`.
@@ -491,6 +522,7 @@ Ghi **trong cùng transaction** với thay đổi; chỉ ghi khi giá trị th�
 | `/trang-thai` | Quản lý trạng thái | tag | **chỉ admin** |
 | `/quan-ly-data` | Quản lý data | database | **chỉ admin** |
 | `/archive` | Đã hoàn thành | archive | |
+| `/cham-cong` | Chấm công | clock | mọi người |
 | `/da-xoa` | Task đã xóa | trash | **chỉ admin** |
 | `/cai-dat` | Cài đặt | settings | **chỉ admin** (sao lưu dữ liệu) |
 | `/tai-khoan` | Tài khoản | users | |
@@ -520,6 +552,8 @@ Màn hình hẹp (`< xl`) xếp dọc theo thứ tự ①②③④. Mọi thao t
 **Quản lý trạng thái `/trang-thai`** (admin): form thêm (tên, select màu, checkbox `Hoàn thành`, checkbox `Yêu cầu 100% + checklist`, nhãn "Xem trước") và bảng `# | Tên trạng thái | Màu | (xem trước) | Hoàn thành | Yêu cầu 100% + checklist | Số task | thao tác`: sửa tên (rời ô/Enter lưu, Esc hủy; đổi tên trạng thái đang có task dùng → `dialog.confirm` nêu số task), đổi màu, bật/tắt hai cờ, ↑ ↓, Xóa (nút khóa + chú thích số task nếu đang dùng; `dialog.confirm` danger). Phân trang phía trình duyệt (API trả hết); ↑ ↓ tính trên toàn danh sách. Sau mỗi thay đổi gọi `StatusContext.reload()`.
 
 **Quản lý data `/quan-ly-data`** (admin): tab theo nhóm (hiện có `Dev`); thêm một mục, "Thêm nhiều" (textarea mỗi dòng một tên → bulk, báo `added/skipped`), bảng `# | Tên | số task đang dùng | thao tác` (đổi tên rời ô/Enter, ↑ ↓, Xóa có xác nhận; khóa nút nếu đang được task dùng), phân trang phía trình duyệt.
+
+**Chấm công `/cham-cong`** (`Attendance.jsx`, mọi tài khoản): tiêu đề; thẻ trạng thái (chấm xanh "Đang ở công ty" / chấm xám "Đang ở ngoài công ty" kèm giờ lượt cuối) với hai nút **Vào công ty** / **Ra khỏi công ty** (nút phù hợp với trạng thái hiện tại là `primary`; bấm là ghi ngay giờ hiện tại, toast); khối "Ghi bù một lượt đã quên" (`DateTimeField` + select loại + nút **Thêm lượt**); bảng "Tổng hợp theo ngày (31 ngày gần nhất)" `Ngày | Vào đầu tiên | Ra cuối cùng | Tổng thời gian ("8 giờ 35 phút") | Số lần vào`; bảng "Các lượt vào/ra" `Thời gian | Loại (Badge Vào xanh / Ra xám) | Nguồn (Web/API) | Ghi chú | menu … → Xóa lượt` có Pagination ("lượt"); khối "Kết nối từ bên ngoài (API)": ô tên key + nút **Tạo API key** (key mới hiện trong `Banner` thành công kèm nút **Sao chép khóa**, chỉ một lần), bảng key `Tên | Khóa (tiền tố…) | Tạo lúc | Dùng lần cuối | menu … → Xóa key` (`dialog.confirm` danger) và khung hướng dẫn gọi API (địa chỉ, các cách gọi, lệnh `curl` mẫu có nút sao chép).
 
 **Cài đặt `/cai-dat`** (admin, `RequireAdmin`; `Settings.jsx`): khối "Sao lưu dữ liệu" có nút **Tạo bản sao lưu ngay** (`POST /api/backups`, toast `Đã tạo bản sao lưu <tên>`) và bảng `Tên file | Tạo lúc | Dung lượng | (Tải về, menu … → Xóa)`; **Tải về** là liên kết thường `<a href="/api/backups/<tên>">` (`RouterLink` để `/api/` đi thẳng, không qua router); Xóa hỏi `dialog.confirm` kiểu `danger`. Rỗng: "Chưa có bản sao lưu nào.".
 

@@ -93,3 +93,13 @@ export const listBackups = () => request('GET', '/api/backups');
 export const createBackup = () => request('POST', '/api/backups');
 export const deleteBackup = (name) => request('DELETE', `/api/backups/${encodeURIComponent(name)}`);
 export const backupDownloadUrl = (name) => `/api/backups/${encodeURIComponent(name)}`;
+
+// Chấm công vào/ra công ty (của chính tài khoản đang đăng nhập) và API key cho hệ thống bên ngoài
+export const getAttendanceStatus = () => request('GET', '/api/attendance/status');
+export const listAttendance = ({ page = 1, limit = 10 } = {}) => request('GET', `/api/attendance?page=${page}&limit=${limit}`);
+export const getAttendanceSummary = () => request('GET', '/api/attendance/summary');
+export const addAttendance = (body) => request('POST', '/api/attendance', body);
+export const deleteAttendance = (id) => request('DELETE', `/api/attendance/${id}`);
+export const listApiKeys = () => request('GET', '/api/api-keys');
+export const createApiKey = (ten) => request('POST', '/api/api-keys', { ten });
+export const deleteApiKey = (id) => request('DELETE', `/api/api-keys/${id}`);

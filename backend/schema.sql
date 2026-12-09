@@ -111,6 +111,29 @@ CREATE TABLE IF NOT EXISTS sessions (
   het_han TEXT NOT NULL
 );
 
+-- Chấm công vào/ra công ty của từng tài khoản (nguon: nhập tay ở web hay gửi từ bên ngoài qua API key)
+CREATE TABLE IF NOT EXISTS cham_cong (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  loai TEXT NOT NULL CHECK (loai IN ('vao','ra')),
+  thoi_gian TEXT NOT NULL,                      -- 'YYYY-MM-DD HH:mm:ss' giờ local
+  nguon TEXT NOT NULL DEFAULT 'web' CHECK (nguon IN ('web','api')),
+  ghi_chu TEXT NOT NULL DEFAULT '',
+  tao_luc TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+
+-- API key cá nhân để hệ thống bên ngoài ghi chấm công; chỉ lưu SHA-256 của khóa, không lưu khóa gốc
+CREATE TABLE IF NOT EXISTS api_keys (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  ten TEXT NOT NULL,
+  tien_to TEXT NOT NULL,                        -- 9 ký tự đầu của khóa để nhận diện trong danh sách
+  ma_bam TEXT NOT NULL UNIQUE,                  -- SHA-256 hex của khóa
+  tao_luc TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  dung_lan_cuoi TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_cham_cong_user ON cham_cong(user_id, thoi_gian);
 CREATE INDEX IF NOT EXISTS idx_tasks_trang_thai ON tasks(trang_thai);
 CREATE INDEX IF NOT EXISTS idx_checklist_task ON checklist_items(task_id);
 CREATE INDEX IF NOT EXISTS idx_issues_task ON issues(task_id);

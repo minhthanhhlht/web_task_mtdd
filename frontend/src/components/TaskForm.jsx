@@ -21,7 +21,7 @@ const HOUR_OPTIONS = Array.from({ length: 24 }, (_, n) => String(n).padStart(2, 
 const MINUTE_OPTIONS = Array.from({ length: 60 }, (_, n) => String(n).padStart(2, '0'));
 
 // Ô ngày giờ 24 giờ: ô ngày (lịch, tuần bắt đầu thứ Hai) + ô chọn giờ (00-23) + ô chọn phút (00-59). Giá trị dạng YYYY-MM-DDTHH:mm hoặc ''
-function DateTimeField({ label, value, onChange, error, isRequired, hasClear }) {
+export function DateTimeField({ label, value, onChange, error, isRequired, hasClear }) {
   const date = value ? value.slice(0, 10) : '';
   const hour = value ? value.slice(11, 13) : '';
   const minute = value ? value.slice(14, 16) : '';

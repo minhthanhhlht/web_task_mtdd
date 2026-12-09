@@ -8,6 +8,7 @@ import {
   assertTaskAccess, authRouter, enforcePasswordChange, enforceRoles, ensureDefaultAdmin, getOwnerScope, handle,
   requireLogin, usersRouter,
 } from './auth.js';
+import { apiKeysRouter, attendanceRouter, externalRouter } from './attendance.js';
 import { backupPath, createBackup, deleteBackup, listBackups } from './backups.js';
 import { noteToPlainText } from './noteHtml.js';
 import { seedDevIfEmpty } from './seed.js';
@@ -87,10 +88,14 @@ function parseTaskQuery(req) {
 // ===== Xác thực và phân quyền =====
 
 app.use('/api/auth', authRouter);
+// API cho hệ thống bên ngoài (xác thực bằng API key, không cần phiên đăng nhập)
+app.use('/api/external', externalRouter);
 app.use('/api', requireLogin, enforcePasswordChange, enforceRoles);
 // Mọi thay đổi ghi vào nhật ký sẽ mang tên người đăng nhập (xem actorStorage trong db.js)
 app.use('/api', (req, res, next) => store.actorStorage.run(req.user.ten_dang_nhap, next));
 app.use('/api/users', usersRouter);
+app.use('/api/attendance', attendanceRouter);
+app.use('/api/api-keys', apiKeysRouter);
 
 // ===== Task =====
 
