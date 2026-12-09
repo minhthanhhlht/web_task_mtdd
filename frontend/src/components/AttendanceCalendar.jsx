@@ -35,6 +35,9 @@ function formatMinutes(total) {
   return minutes === 0 ? `${hours} giờ` : `${hours} giờ ${pad2(minutes)} phút`;
 }
 
+// 405 phút → "6g45" (dùng cho ô gọn trên điện thoại)
+const shortMinutes = (total) => (total >= 60 ? `${Math.floor(total / 60)}g${pad2(total % 60)}` : `${total}p`);
+
 // Loại của một ngày: vào/ra ngoài khung giờ thì đỏ; đủ 8 giờ thì xanh; chưa đủ thì đỏ (riêng hôm nay đang ở công ty thì xanh dương vì còn đang bù giờ)
 function toneOf(entry) {
   if (entry.sai_khung) return 'short';
@@ -117,10 +120,27 @@ function DayCell({ entry, day, month, year, isToday, title, showRuns = false }) 
   );
 }
 
+// Ô gọn cho màn hẹp: chỉ số ngày + tổng giờ, tô màu theo loại; bấm để xem chi tiết ngay dưới lịch
+function CompactCell({ entry, day, isToday, selected, onSelect }) {
+  const tone = TONES[toneOf(entry)];
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-label={`Ngày ${pad2(day)}, ${formatMinutes(entry.tong_phut)}`}
+      aria-pressed={selected}
+      className={`flex min-h-[56px] w-full flex-col overflow-hidden rounded-[6px] border border-(--color-border) p-0 outline-none focus-visible:ring-2 focus-visible:ring-(--color-accent) ${isToday || selected ? 'ring-2 ring-(--color-accent)' : ''}`}
+    >
+      <span className={`px-1 py-0.5 text-center text-[11px] font-medium tabular-nums ${tone.head}`}>{pad2(day)}</span>
+      <span className={`flex flex-1 items-center justify-center px-0.5 text-[11px] font-medium tabular-nums ${tone.body}`}>{shortMinutes(entry.tong_phut)}</span>
+    </button>
+  );
+}
+
 // Ô ngày không có dữ liệu (hoặc ngày của tháng khác)
 function EmptyCell({ day, faded, isToday }) {
   return (
-    <div className={`flex min-h-[92px] flex-col rounded-[8px] border border-(--color-border) bg-(--color-background-muted) px-2 py-1 text-xs tabular-nums ${isToday ? 'ring-2 ring-(--color-accent)' : ''} ${faded ? 'opacity-50' : ''}`}>
+    <div className={`flex min-h-[56px] flex-col rounded-[6px] border border-(--color-border) bg-(--color-background-muted) px-1 py-0.5 text-[11px] md:min-h-[92px] md:rounded-[8px] md:px-2 md:py-1 md:text-xs tabular-nums ${isToday ? 'ring-2 ring-(--color-accent)' : ''} ${faded ? 'opacity-50' : ''}`}>
       <span className="text-(--color-text-secondary)">{day}</span>
     </div>
   );
@@ -132,6 +152,7 @@ export default function AttendanceCalendar({ reloadKey }) {
   const todayKey = now.slice(0, 10);
   const [view, setView] = useState({ year: Number(now.slice(0, 4)), month: Number(now.slice(5, 7)) - 1 });
   const [items, setItems] = useState([]);
+  const [selected, setSelected] = useState(todayKey);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const { year, month } = view;
@@ -173,23 +194,13 @@ export default function AttendanceCalendar({ reloadKey }) {
             <Text color="secondary" display="inline">{tone.label}</Text>
           </span>
         ))}
-        <Text color="secondary" display="inline">Giờ trong văn phòng = các khoảng vào→ra, trừ nghỉ trưa 12:00–13:00. Rê chuột vào ngày (hoặc xem trong thẻ trên điện thoại) để biết từng lượt.</Text>
+        <Text color="secondary" display="inline">Giờ trong văn phòng = các khoảng vào→ra, trừ nghỉ trưa 12:00–13:00. Rê chuột vào ngày (điện thoại: bấm vào ngày) để xem từng lượt.</Text>
       </div>
 
       <ErrorBox message={error} />
-      <div className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}>
-        {/* Màn hẹp (dưới 768px): danh sách các ngày có dữ liệu, ngày mới nhất trước */}
-        <div className="flex flex-col gap-2 md:hidden">
-          {items.length === 0 && !loading && <Text color="secondary">Tháng này chưa có lượt chấm công nào.</Text>}
-          {[...items].sort((a, b) => (a.ngay < b.ngay ? 1 : -1)).map((entry) => {
-            const day = Number(entry.ngay.slice(8, 10));
-            const weekday = WEEKDAYS[(offset + day - 1) % 7];
-            return <DayCell key={entry.ngay} entry={entry} day={day} month={month} year={year} isToday={entry.ngay === todayKey} title={`${weekday}, ${pad2(day)}/${pad2(month + 1)}/${year}`} showRuns />;
-          })}
-        </div>
-        {/* Màn rộng: lịch tháng 7 cột */}
-        <div className="hidden grid-cols-7 gap-2 md:grid">
-          {WEEKDAYS.map((name) => <div key={name} className="py-1 text-center text-xs font-medium text-(--color-text-secondary)">{name}</div>)}
+      <div className={loading ? 'opacity-60' : ''}>
+        <div className="grid grid-cols-7 gap-1 md:gap-2">
+          {WEEKDAYS.map((name) => <div key={name} className="py-1 text-center text-[10px] font-medium text-(--color-text-secondary) md:text-xs">{name}</div>)}
           {Array.from({ length: cellCount }, (_, index) => {
             const day = index - offset + 1;
             if (day < 1 || day > daysInMonth) return <EmptyCell key={index} day="" faded />;
@@ -197,12 +208,23 @@ export default function AttendanceCalendar({ reloadKey }) {
             const entry = byDay.get(key);
             const weekday = WEEKDAYS[index % 7];
             const title = `${weekday}, ${pad2(day)}/${pad2(month + 1)}/${year}`;
-            return entry
-              ? <DayCell key={key} entry={entry} day={day} month={month} year={year} isToday={key === todayKey} title={title} />
-              : <EmptyCell key={key} day={pad2(day)} isToday={key === todayKey} />;
+            if (!entry) return <EmptyCell key={key} day={pad2(day)} isToday={key === todayKey} />;
+            return (
+              <div key={key} className="min-w-0">
+                {/* Màn rộng: ô đầy đủ có tooltip; màn hẹp: ô gọn bấm để xem chi tiết */}
+                <div className="hidden md:block"><DayCell entry={entry} day={day} month={month} year={year} isToday={key === todayKey} title={title} /></div>
+                <div className="md:hidden"><CompactCell entry={entry} day={day} isToday={key === todayKey} selected={selected === key} onSelect={() => setSelected(key)} /></div>
+              </div>
+            );
           })}
         </div>
       </div>
+      {/* Màn hẹp: chi tiết ngày đang chọn (có liệt kê từng lượt vào/ra) */}
+      {byDay.get(selected) && (
+        <div className="md:hidden">
+          <DayCell entry={byDay.get(selected)} day={Number(selected.slice(8, 10))} month={month} year={year} isToday={selected === todayKey} showRuns title={`${WEEKDAYS[(offset + Number(selected.slice(8, 10)) - 1) % 7]}, ${selected.slice(8, 10)}/${selected.slice(5, 7)}/${selected.slice(0, 4)}`} />
+        </div>
+      )}
     </div>
   );
 }
