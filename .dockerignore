@@ -8,6 +8,7 @@ start.bat
 # Không đưa dữ liệu và bí mật vào image
 backend/.env
 backend/seed-data.json
+backend/api-key.secret
 backend/tasks.db
 backend/tasks.db-*
 backend/backups

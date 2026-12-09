@@ -1,7 +1,9 @@
 // Chấm công vào/ra công ty: API cho giao diện (cần đăng nhập), quản lý API key cá nhân và API công khai cho hệ thống bên ngoài (dùng API key).
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import express from 'express';
-import { db } from './db.js';
+import { DB_FILE, db } from './db.js';
 import { handle } from './auth.js';
 
 // ===== Tiện ích lỗi / đọc tham số =====
@@ -172,22 +174,64 @@ attendanceRouter.delete('/:id', handle((req, res) => {
 
 const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
 
+// Khóa mã hóa để quản trị viên xem lại API key: biến môi trường API_KEY_SECRET, không có thì dùng file api-key.secret cạnh database (tự tạo, nằm trong volume lưu bền)
+let encryptionKey = null;
+function getEncryptionKey() {
+  if (encryptionKey) return encryptionKey;
+  let secret = process.env.API_KEY_SECRET;
+  if (!secret) {
+    const file = path.join(path.dirname(DB_FILE), 'api-key.secret');
+    if (!fs.existsSync(file)) fs.writeFileSync(file, crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
+    secret = fs.readFileSync(file, 'utf8').trim();
+  }
+  encryptionKey = crypto.createHash('sha256').update(secret).digest();
+  return encryptionKey;
+}
+
+// Mã hóa AES-256-GCM: 'iv.tag.dữ liệu' (base64)
+function encryptKey(plain) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getEncryptionKey(), iv);
+  const data = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
+  return [iv, cipher.getAuthTag(), data].map((part) => part.toString('base64')).join('.');
+}
+
+// Giải mã; trả null nếu không có bản mã hóa hoặc khóa bí mật đã đổi
+function decryptKey(blob) {
+  if (!blob) return null;
+  try {
+    const [iv, tag, data] = blob.split('.').map((part) => Buffer.from(part, 'base64'));
+    const decipher = crypto.createDecipheriv('aes-256-gcm', getEncryptionKey(), iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
+  } catch {
+    return null;
+  }
+}
+
 export const apiKeysRouter = express.Router();
 
-// Danh sách key của mình (không bao giờ trả lại khóa đầy đủ)
+// Quản trị viên: mọi key của mọi tài khoản, kèm khóa đầy đủ để xem lại (khoa = null nếu key tạo trước khi có tính năng này hoặc khóa bí mật đã đổi)
+apiKeysRouter.get('/all', handle((req, res) => {
+  const rows = db.prepare(`SELECT k.id, k.ten, k.tien_to, k.tao_luc, k.dung_lan_cuoi, k.khoa_ma_hoa, u.ten_dang_nhap AS chu_so_huu
+    FROM api_keys k JOIN users u ON u.id = k.user_id ORDER BY k.id DESC`).all();
+  res.json({ items: rows.map(({ khoa_ma_hoa: blob, ...rest }) => ({ ...rest, khoa: decryptKey(blob) })) });
+}));
+
+// Danh sách key của mình (không bao giờ trả lại khóa đầy đủ: người dùng chỉ xem được khóa một lần lúc tạo)
 apiKeysRouter.get('/', handle((req, res) => {
   const items = db.prepare('SELECT id, ten, tien_to, tao_luc, dung_lan_cuoi FROM api_keys WHERE user_id = ? ORDER BY id DESC').all(req.user.id);
   res.json({ items });
 }));
 
-// Tạo key mới: khóa đầy đủ chỉ hiện đúng một lần ở phản hồi này, DB chỉ lưu SHA-256
+// Tạo key mới: khóa đầy đủ hiện cho người tạo đúng một lần ở phản hồi này; DB lưu SHA-256 để xác thực và bản mã hóa để quản trị viên xem lại
 apiKeysRouter.post('/', handle((req, res) => {
   const name = String(bodyOf(req).ten ?? '').trim();
   if (!name) throw bad('Vui lòng nhập tên cho key');
   if (name.length > 100) throw bad('Tên key tối đa 100 ký tự');
   if (db.prepare('SELECT COUNT(*) AS n FROM api_keys WHERE user_id = ?').get(req.user.id).n >= 10) throw bad('Mỗi tài khoản tối đa 10 key');
   const key = `ck_${crypto.randomBytes(24).toString('hex')}`;
-  const result = db.prepare('INSERT INTO api_keys (user_id, ten, tien_to, ma_bam) VALUES (?, ?, ?, ?)').run(req.user.id, name, key.slice(0, 9), sha256(key));
+  const result = db.prepare('INSERT INTO api_keys (user_id, ten, tien_to, ma_bam, khoa_ma_hoa) VALUES (?, ?, ?, ?, ?)').run(req.user.id, name, key.slice(0, 9), sha256(key), encryptKey(key));
   res.status(201).json({ id: Number(result.lastInsertRowid), ten: name, tien_to: key.slice(0, 9), khoa: key });
 }));
 

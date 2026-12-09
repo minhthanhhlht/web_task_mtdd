@@ -112,6 +112,7 @@ for (const column of ['telegram_chat_id', 'telegram_bao_task_moi']) {
 db.exec('DROP TABLE IF EXISTS thong_bao_da_gui');
 addColumnIfMissing('tasks', 'xoa_luc', 'TEXT');
 addColumnIfMissing('tasks', 'nguoi_xoa', 'TEXT');
+addColumnIfMissing('api_keys', 'khoa_ma_hoa', 'TEXT');
 // DB cũ chưa có admin nào: tài khoản id nhỏ nhất thành admin
 if (!db.prepare("SELECT 1 FROM users WHERE vai_tro = 'admin'").get()) {
   db.exec("UPDATE users SET vai_tro = 'admin' WHERE id = (SELECT MIN(id) FROM users)");

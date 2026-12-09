@@ -153,6 +153,7 @@ const ADMIN_ONLY_RULES = [
   [WRITE, /^\/data-items(\/|$)/],
   [['PUT'], /^\/checklist-templates$/],
   [['POST'], /^\/checklist-templates\/apply$/],
+  [['GET'], /^\/api-keys\/all$/],
   [null, /^\/users(\/|$)/],
 ];
 

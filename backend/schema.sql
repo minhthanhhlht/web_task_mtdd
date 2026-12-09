@@ -129,6 +129,7 @@ CREATE TABLE IF NOT EXISTS api_keys (
   ten TEXT NOT NULL,
   tien_to TEXT NOT NULL,                        -- 9 ký tự đầu của khóa để nhận diện trong danh sách
   ma_bam TEXT NOT NULL UNIQUE,                  -- SHA-256 hex của khóa
+  khoa_ma_hoa TEXT,                             -- khóa đã mã hóa AES-256-GCM để quản trị viên xem lại; NULL với key tạo trước khi có cột này
   tao_luc TEXT NOT NULL DEFAULT (datetime('now','localtime')),
   dung_lan_cuoi TEXT
 );

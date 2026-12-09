@@ -101,5 +101,6 @@ export const getAttendanceSummary = () => request('GET', '/api/attendance/summar
 export const addAttendance = (body) => request('POST', '/api/attendance', body);
 export const deleteAttendance = (id) => request('DELETE', `/api/attendance/${id}`);
 export const listApiKeys = () => request('GET', '/api/api-keys');
+export const listAllApiKeys = () => request('GET', '/api/api-keys/all'); // chỉ admin: mọi key kèm khóa đầy đủ
 export const createApiKey = (ten) => request('POST', '/api/api-keys', { ten });
 export const deleteApiKey = (id) => request('DELETE', `/api/api-keys/${id}`);

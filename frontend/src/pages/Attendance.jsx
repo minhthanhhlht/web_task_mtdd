@@ -10,10 +10,11 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { pixel, proportional } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { Copy, LogIn, LogOut } from 'lucide-react';
+import { Copy, Eye, EyeOff, LogIn, LogOut } from 'lucide-react';
 import {
-  addAttendance, createApiKey, deleteApiKey, deleteAttendance, getAttendanceStatus, getAttendanceSummary, listApiKeys, listAttendance,
+  addAttendance, createApiKey, deleteApiKey, deleteAttendance, getAttendanceStatus, getAttendanceSummary, listAllApiKeys, listApiKeys, listAttendance,
 } from '../api.js';
+import { useAuth } from '../components/AuthContext.jsx';
 import DataTable from '../components/DataTable.jsx';
 import { useDialog } from '../components/DialogContext.jsx';
 import Pagination from '../components/Pagination.jsx';
@@ -90,6 +91,9 @@ function BackfillForm({ onAdded }) {
 function ApiKeysPanel() {
   const toast = useToast();
   const dialog = useDialog();
+  const { user } = useAuth();
+  const isAdmin = user.vai_tro === 'admin';
+  const [revealed, setRevealed] = useState(() => new Set()); // id key đang hiện khóa đầy đủ (chỉ admin)
   const [keys, setKeys] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -99,8 +103,8 @@ function ApiKeysPanel() {
 
   const load = useCallback(() => {
     setLoading(true);
-    listApiKeys().then((data) => { setKeys(data.items); setError(''); }).catch((err) => setError(err.message)).finally(() => setLoading(false));
-  }, []);
+    (isAdmin ? listAllApiKeys : listApiKeys)().then((data) => { setKeys(data.items); setError(''); }).catch((err) => setError(err.message)).finally(() => setLoading(false));
+  }, [isAdmin]);
   useEffect(() => { load(); }, [load]);
 
   const create = async () => {
@@ -123,13 +127,35 @@ function ApiKeysPanel() {
     try { await deleteApiKey(item.id); toast.success('Đã xóa API key'); load(); } catch (err) { toast.error(err.message); }
   }, [dialog, toast, load]);
 
+  // Ẩn/hiện khóa đầy đủ của một key (admin)
+  const toggleReveal = (id) => setRevealed((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+
   const columns = useMemo(() => [
-    { key: 'ten', header: 'Tên', width: proportional(1, { minWidth: 160 }), renderCell: (k) => <span className="block truncate" title={k.ten}>{k.ten}</span> },
-    { key: 'tien_to', header: 'Khóa', width: pixel(170), renderCell: (k) => <span className="whitespace-nowrap font-mono">{k.tien_to}…</span> },
+    ...(isAdmin ? [{ key: 'chu_so_huu', header: 'Chủ key', width: pixel(130), renderCell: (k) => <span className="block truncate" title={k.chu_so_huu}>{k.chu_so_huu}</span> }] : []),
+    { key: 'ten', header: 'Tên', width: proportional(1, { minWidth: 140 }), renderCell: (k) => <span className="block truncate" title={k.ten}>{k.ten}</span> },
+    {
+      key: 'khoa', header: 'Khóa', width: pixel(isAdmin ? 520 : 170),
+      renderCell: (k) => {
+        if (!isAdmin) return <span className="whitespace-nowrap font-mono">{k.tien_to}…</span>;
+        if (!k.khoa) return <span className="whitespace-nowrap"><span className="font-mono">{k.tien_to}…</span> <Text color="secondary" display="inline">(không xem lại được: key tạo trước khi có tính năng này)</Text></span>;
+        const shown = revealed.has(k.id);
+        return (
+          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+            <span className="font-mono">{shown ? k.khoa : `${k.tien_to}…`}</span>
+            <Button label={shown ? 'Ẩn khóa' : 'Hiện khóa'} size="sm" variant="ghost" isIconOnly icon={<Icon icon={shown ? EyeOff : Eye} />} onClick={() => toggleReveal(k.id)} />
+            <Button label="Sao chép khóa" size="sm" variant="ghost" isIconOnly icon={<Icon icon={Copy} />} onClick={() => copy(k.khoa, 'Đã sao chép API key')} />
+          </span>
+        );
+      },
+    },
     { key: 'tao_luc', header: 'Tạo lúc', width: pixel(190), renderCell: (k) => <span className="whitespace-nowrap tabular-nums">{k.tao_luc}</span> },
     { key: 'dung_lan_cuoi', header: 'Dùng lần cuối', width: pixel(190), renderCell: (k) => <span className="whitespace-nowrap tabular-nums">{k.dung_lan_cuoi ?? 'Chưa dùng'}</span> },
-    { key: 'thao_tac', header: '', width: pixel(70), renderCell: (k) => <RowMenu items={[{ label: 'Xóa key', icon: 'trash', danger: true, onClick: () => remove(k) }]} /> },
-  ], [remove]);
+    {
+      key: 'thao_tac', header: '', width: pixel(70),
+      // Mỗi người chỉ xóa được key của chính mình
+      renderCell: (k) => (isAdmin && k.chu_so_huu !== user.ten_dang_nhap ? null : <RowMenu items={[{ label: 'Xóa key', icon: 'trash', danger: true, onClick: () => remove(k) }]} />),
+    },
+  ], [remove, isAdmin, revealed, user.ten_dang_nhap]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const curl = `curl -X POST ${endpoint} \\\n  -H "Authorization: Bearer <API key>" \\\n  -H "Content-Type: application/json" \\\n  -d '{"loai":"vao"}'`;
 
@@ -137,7 +163,7 @@ function ApiKeysPanel() {
     <div className="flex flex-col gap-4">
       <div>
         <Heading level={2}>Kết nối từ bên ngoài (API)</Heading>
-        <Text color="secondary">Tạo API key rồi dùng nó để điện thoại, máy chấm công hay script tự gửi giờ vào/ra lên web này. Mỗi key gắn với tài khoản của bạn.</Text>
+        <Text color="secondary">Tạo API key rồi dùng nó để điện thoại, máy chấm công hay script tự gửi giờ vào/ra lên web này. Mỗi key gắn với tài khoản của bạn. {isAdmin ? 'Là quản trị viên, bạn xem lại được khóa đầy đủ của mọi tài khoản ở bảng bên dưới.' : 'Khóa đầy đủ chỉ hiện một lần lúc tạo, mất thì hãy tạo key mới.'}</Text>
       </div>
 
       <div className="flex flex-wrap items-end gap-3">
@@ -161,7 +187,7 @@ function ApiKeysPanel() {
 
       <ErrorBox message={error} onRetry={load} />
       {loading && keys.length === 0 && <Loading />}
-      <DataTable minWidth={760} data={keys} columns={columns} idKey="id" density="compact" isLoading={loading} emptyState={loading ? false : <EmptyState title="Chưa có API key nào." isCompact />} />
+      <DataTable minWidth={isAdmin ? 1250 : 760} data={keys} columns={columns} idKey="id" density="compact" isLoading={loading} emptyState={loading ? false : <EmptyState title="Chưa có API key nào." isCompact />} />
 
       <div className="flex flex-col gap-2 rounded-[8px] border border-(--color-border) bg-(--color-background-muted) p-4">
         <Text weight="semibold">Cách gọi</Text>

@@ -6,3 +6,4 @@ backend/backups
 .env
 .claude/settings.local.json
 backend/seed-data.json
+backend/api-key.secret
