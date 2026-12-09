@@ -2,6 +2,12 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Chuyển khối "Kết nối từ bên ngoài (API)" sang Cài đặt, sửa ô "lần vào" bị lệch
+
+- Tách `ApiKeysPanel` thành `frontend/src/components/ApiKeysPanel.jsx` và đặt ở trang Cài đặt. Vì user thường cũng tự tạo API key của mình, trang Cài đặt giờ mở cho mọi tài khoản (menu không còn chỉ admin, route bỏ `RequireAdmin`); khối "Sao lưu dữ liệu" chỉ hiện với admin (API sao lưu vẫn 403 với user thường).
+- Lịch chấm công: cột "N lần vào" trước đây bị bóp hẹp nên chữ "lần vào" xuống dòng và lệch; nay cột cố định `w-10 shrink-0`, chữ không xuống dòng, hai cột căn lên trên.
+- Thử bằng server tạm (trang Chấm công và Cài đặt).
+
 ## 2026-12-09 — Tooltip chỉ còn thứ ngày và giờ vào/ra
 
 - Tooltip bỏ "Trong văn phòng", "Dư/Còn thiếu", "Lưu ý" (các thông tin này đã có trong ô ngày), và hai dòng khung giờ/nghỉ trưa. Chỉ còn thứ ngày và các giờ vào/ra. File đổi: `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`.

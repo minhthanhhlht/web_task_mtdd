@@ -40,7 +40,7 @@ const MENU = [
   ['/archive', 'Đã hoàn thành', Archive, false],
   ['/cham-cong', 'Chấm công', Clock, false],
   ['/da-xoa', 'Task đã xóa', Trash2, true],
-  ['/cai-dat', 'Cài đặt', Settings, true],
+  ['/cai-dat', 'Cài đặt', Settings, false],
   ['/tai-khoan', 'Tài khoản', Users, false],
 ];
 
@@ -102,7 +102,7 @@ export default function App() {
         <Route path="/archive" element={<Archive_ />} />
         <Route path="/cham-cong" element={<Attendance />} />
         <Route path="/da-xoa" element={<RequireAdmin><DeletedTasks /></RequireAdmin>} />
-        <Route path="/cai-dat" element={<RequireAdmin><SettingsPage /></RequireAdmin>} />
+        <Route path="/cai-dat" element={<SettingsPage />} />
         <Route path="/tai-khoan" element={<Accounts />} />
         <Route path="*" element={<Text>Không tìm thấy trang.</Text>} />
       </Routes>

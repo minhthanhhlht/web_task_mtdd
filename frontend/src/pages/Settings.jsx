@@ -1,4 +1,4 @@
-// Trang "Cài đặt" (chỉ admin): sao lưu dữ liệu — tạo bản sao lưu ngay, xem danh sách, tải về máy, xóa.
+// Trang "Cài đặt": mọi tài khoản có khối "Kết nối từ bên ngoài (API)" (API key cá nhân); riêng admin có thêm khối sao lưu dữ liệu — tạo bản sao lưu ngay, xem danh sách, tải về máy, xóa.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
@@ -8,6 +8,8 @@ import { pixel, proportional } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { Download, DatabaseBackup } from 'lucide-react';
 import { backupDownloadUrl, createBackup, deleteBackup, listBackups } from '../api.js';
+import { useAuth } from '../components/AuthContext.jsx';
+import ApiKeysPanel from '../components/ApiKeysPanel.jsx';
 import DataTable from '../components/DataTable.jsx';
 import { useDialog } from '../components/DialogContext.jsx';
 import RowMenu from '../components/RowMenu.jsx';
@@ -20,7 +22,8 @@ function formatSize(bytes) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-export default function SettingsPage() {
+// Khối sao lưu dữ liệu (chỉ admin)
+function BackupSection() {
   const toast = useToast();
   const dialog = useDialog();
   const [items, setItems] = useState([]);
@@ -82,7 +85,6 @@ export default function SettingsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Heading level={1}>Cài đặt</Heading>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Heading level={2}>Sao lưu dữ liệu</Heading>
@@ -101,6 +103,17 @@ export default function SettingsPage() {
         isLoading={loading}
         emptyState={loading ? false : <EmptyState title="Chưa có bản sao lưu nào." isCompact />}
       />
+    </div>
+  );
+}
+
+export default function SettingsPage() {
+  const { user } = useAuth();
+  return (
+    <div className="flex flex-col gap-8">
+      <Heading level={1}>Cài đặt</Heading>
+      {user.vai_tro === 'admin' && <BackupSection />}
+      <ApiKeysPanel />
     </div>
   );
 }

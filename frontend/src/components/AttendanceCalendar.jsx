@@ -87,10 +87,10 @@ function DayCell({ entry, day, month, year, isToday, title }) {
           <span>{pad2(day)}/{pad2(month + 1)}</span>
           <span>{hm(entry.vao_dau)} – {entry.dang_o_cong_ty ? '--:--' : hm(entry.ra_cuoi)}</span>
         </div>
-        <div className={`flex flex-1 items-center gap-3 px-2 py-2 ${tone.body}`}>
-          <div className="flex flex-col items-center leading-tight">
+        <div className={`flex flex-1 items-start gap-2 px-2 py-2 ${tone.body}`}>
+          <div className="flex w-10 shrink-0 flex-col items-center leading-tight">
             <span className="text-xl font-semibold tabular-nums">{entry.so_lan_vao}</span>
-            <span className="text-[11px]">lần vào</span>
+            <span className="whitespace-nowrap text-[11px]">lần vào</span>
           </div>
           <div className="min-w-0 text-xs leading-tight">
             <div className="font-medium tabular-nums">{formatMinutes(entry.tong_phut)}</div>
