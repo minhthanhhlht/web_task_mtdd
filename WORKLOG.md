@@ -2,6 +2,11 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Quẹt lặp liên tiếp chỉ tính lần quẹt đầu
+
+- `summarize` (`attendance.js`): các lượt cùng loại liên tiếp (quẹt qua nhiều cửa) chỉ lấy lần đầu của chuỗi cho giờ vào đầu, giờ ra cuối, tổng giờ trong văn phòng và số lần vào; các lượt sau có `lap: true`, tooltip ghi "(quẹt lặp, không tính)". Trước đây giờ ra cuối lấy lần quẹt ra sau cùng.
+- Thử bằng server tạm: vào 08:00/08:02/08:05, ra 17:30/17:33 → vào 08:00, ra 17:30, 1 lần vào, 510 phút; ngày có nghỉ trưa với quẹt lặp ở cả ra và vào → 500 phút, 2 lần vào.
+
 ## 2026-12-09 — Chấm công ngoài khung giờ vào/ra thì báo đỏ kèm chú thích
 
 - Vào đầu ngoài 07:30-08:30 hoặc ra cuối ngoài 16:30-17:30 thì ô ngày đỏ, dù đã đủ 8 giờ. Backend `summarize` trả thêm `sai_khung` và `canh_bao` ("Vào sớm/muộn HH:mm", "Ra sớm/muộn HH:mm", "Thiếu lượt vào/ra"); hôm nay đang ở công ty thì chưa xét giờ ra. Frontend: chú thích hiện trong ô và trong tooltip; dòng tổng đổi thành "N ngày đạt quy định · M ngày chưa đạt".

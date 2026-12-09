@@ -162,11 +162,15 @@ function summarize(userId, from, to) {
     const day = row.thoi_gian.slice(0, 10);
     if (!days.has(day)) days.set(day, { ngay: day, vao_dau: null, ra_cuoi: null, so_lan_vao: 0, tong_phut: 0, dang_o_cong_ty: false, luot: [], open: null });
     const entry = days.get(day);
-    entry.luot.push({ loai: row.loai, thoi_gian: row.thoi_gian });
+    // Quẹt liên tiếp cùng loại (vd quẹt qua nhiều cửa) chỉ tính lần quẹt đầu của chuỗi; các lần sau đánh dấu lap và bỏ qua
+    const previous = entry.luot.length ? entry.luot[entry.luot.length - 1].loai : null;
+    const repeated = previous === row.loai;
+    entry.luot.push({ loai: row.loai, thoi_gian: row.thoi_gian, lap: repeated });
+    if (repeated) continue;
     if (row.loai === 'vao') {
       entry.so_lan_vao += 1;
       if (!entry.vao_dau) entry.vao_dau = row.thoi_gian;
-      if (!entry.open) entry.open = row.thoi_gian;
+      entry.open = row.thoi_gian;
     } else {
       entry.ra_cuoi = row.thoi_gian;
       if (entry.open) { entry.tong_phut += officeMinutes(entry.open, row.thoi_gian); entry.open = null; }

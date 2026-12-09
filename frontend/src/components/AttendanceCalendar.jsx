@@ -51,6 +51,7 @@ function DayTooltip({ entry, title }) {
         <div key={`${r.loai}-${r.thoi_gian}`} className="flex gap-2 tabular-nums">
           <span className="w-8">{r.loai === 'vao' ? 'Vào' : 'Ra'}</span>
           <span>{String(r.thoi_gian).slice(11, 19)}</span>
+          {r.lap && <span className="opacity-70">(quẹt lặp, không tính)</span>}
         </div>
       ))}
       <div className="tabular-nums">Trong văn phòng: {formatMinutes(entry.tong_phut)}</div>
