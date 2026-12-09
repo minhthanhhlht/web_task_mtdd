@@ -123,8 +123,9 @@ function summarize(userId, from, to) {
   const days = new Map();
   for (const row of rows) {
     const day = row.thoi_gian.slice(0, 10);
-    if (!days.has(day)) days.set(day, { ngay: day, vao_dau: null, ra_cuoi: null, so_lan_vao: 0, tong_phut: 0, dang_o_cong_ty: false, open: null });
+    if (!days.has(day)) days.set(day, { ngay: day, vao_dau: null, ra_cuoi: null, so_lan_vao: 0, tong_phut: 0, dang_o_cong_ty: false, luot: [], open: null });
     const entry = days.get(day);
+    entry.luot.push({ loai: row.loai, thoi_gian: row.thoi_gian });
     if (row.loai === 'vao') {
       entry.so_lan_vao += 1;
       if (!entry.vao_dau) entry.vao_dau = row.thoi_gian;

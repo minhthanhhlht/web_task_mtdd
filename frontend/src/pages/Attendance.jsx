@@ -12,8 +12,9 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Copy, Eye, EyeOff, LogIn, LogOut } from 'lucide-react';
 import {
-  addAttendance, createApiKey, deleteApiKey, deleteAttendance, deleteAttendanceMany, getAttendanceStatus, getAttendanceSummary, listAllApiKeys, listApiKeys, listAttendance,
+  addAttendance, createApiKey, deleteApiKey, deleteAttendance, deleteAttendanceMany, getAttendanceStatus, listAllApiKeys, listApiKeys, listAttendance,
 } from '../api.js';
+import AttendanceCalendar from '../components/AttendanceCalendar.jsx';
 import { useAuth } from '../components/AuthContext.jsx';
 import DataTable from '../components/DataTable.jsx';
 import { useDialog } from '../components/DialogContext.jsx';
@@ -24,14 +25,6 @@ import { DateTimeField } from '../components/TaskForm.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { fromInputDateTime, getNow } from '../constants.js';
 import usePageSize from '../usePageSize.js';
-
-// 125 phút → "2 giờ 05 phút"
-function formatMinutes(total) {
-  if (!total) return '0 phút';
-  const hours = Math.floor(total / 60);
-  const minutes = total % 60;
-  return hours > 0 ? `${hours} giờ ${String(minutes).padStart(2, '0')} phút` : `${minutes} phút`;
-}
 
 // 'YYYY-MM-DD HH:mm:ss' → 'HH:mm'
 const timeOf = (value) => (value ? String(value).slice(11, 16) : '—');
@@ -214,18 +207,19 @@ export default function Attendance() {
   const [limit, changeLimit] = usePageSize();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState(null);
-  const [summary, setSummary] = useState([]);
+  const [reloadKey, setReloadKey] = useState(0); // đổi giá trị này thì lịch tháng tải lại
   const [records, setRecords] = useState({ items: [], total: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [selectedKeys, setSelectedKeys] = useState(() => new Set()); // id các lượt đang tick để xóa nhiều
 
-  // Tải trạng thái, tổng hợp theo ngày và danh sách lượt
+  // Tải trạng thái và danh sách lượt (lịch tháng tự tải lại theo reloadKey)
   const load = useCallback(() => {
     setLoading(true);
-    Promise.all([getAttendanceStatus(), getAttendanceSummary(), listAttendance({ page, limit })])
-      .then(([st, sum, list]) => { setStatus(st); setSummary(sum.items); setRecords(list); setError(''); })
+    setReloadKey((k) => k + 1);
+    Promise.all([getAttendanceStatus(), listAttendance({ page, limit })])
+      .then(([st, list]) => { setStatus(st); setRecords(list); setError(''); })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [page, limit]);
@@ -271,14 +265,6 @@ export default function Attendance() {
     }
   };
 
-  const summaryColumns = useMemo(() => [
-    { key: 'ngay', header: 'Ngày', width: proportional(1, { minWidth: 120 }), renderCell: (d) => <span className="whitespace-nowrap tabular-nums">{dayOf(d.ngay)}</span> },
-    { key: 'vao_dau', header: 'Vào đầu tiên', width: pixel(150), renderCell: (d) => <span className="tabular-nums">{timeOf(d.vao_dau)}</span> },
-    { key: 'ra_cuoi', header: 'Ra cuối cùng', width: pixel(150), renderCell: (d) => <span className="tabular-nums">{d.dang_o_cong_ty ? 'Đang ở công ty' : timeOf(d.ra_cuoi)}</span> },
-    { key: 'tong_phut', header: 'Tổng thời gian', width: pixel(180), renderCell: (d) => <span className="whitespace-nowrap tabular-nums">{formatMinutes(d.tong_phut)}</span> },
-    { key: 'so_lan_vao', header: 'Số lần vào', align: 'center', width: pixel(120), renderCell: (d) => <span className="tabular-nums">{d.so_lan_vao}</span> },
-  ], []);
-
   const recordColumns = useMemo(() => [
     { key: 'thoi_gian', header: 'Thời gian', width: pixel(200), renderCell: (r) => <span className="whitespace-nowrap tabular-nums">{String(r.thoi_gian).slice(0, 19)}</span> },
     { key: 'loai', header: 'Loại', width: pixel(140), renderCell: (r) => <Badge variant={r.loai === 'vao' ? 'success' : 'error'} label={r.loai === 'vao' ? 'Vào' : 'Ra'} /> },
@@ -300,8 +286,7 @@ export default function Attendance() {
       </div>
 
       <div className="flex flex-col gap-3">
-        <Heading level={2}>Tổng hợp theo ngày (31 ngày gần nhất)</Heading>
-        <DataTable minWidth={720} data={summary} columns={summaryColumns} idKey="ngay" density="compact" isLoading={loading} emptyState={loading ? false : <EmptyState title="Chưa có dữ liệu chấm công." isCompact />} />
+        <AttendanceCalendar reloadKey={reloadKey} />
       </div>
 
       <div className="flex flex-col gap-3">

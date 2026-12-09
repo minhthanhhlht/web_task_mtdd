@@ -2,6 +2,12 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Lịch chấm công theo tháng, rê chuột xem từng lượt
+
+- Thay bảng "Tổng hợp theo ngày" bằng lịch tháng (`frontend/src/components/AttendanceCalendar.jsx`) theo mẫu người dùng đưa: lưới thứ Hai → Chủ nhật, mỗi ngày hiện giờ vào đầu – ra cuối, số lần vào, tổng thời gian, tô xanh/cam/xanh dương theo trạng thái; rê chuột vào ngày hiện Tooltip các lượt Vào/Ra.
+- Backend: `summarize` trả thêm `luot` (từng lượt trong ngày) cho tooltip; `getAttendanceSummary` ở `api.js` nhận `{ from, to }` để xem từng tháng.
+- Thử bằng server tạm (cổng 6099, DB tạm, dữ liệu mẫu đủ/thiếu ra/thiếu vào/đang ở công ty): lưới đúng, tooltip đúng ngày, console không lỗi. Chưa có quy tắc "muộn/ca làm việc" như ảnh mẫu vì hệ thống không có lịch ca.
+
 ## 2026-12-09 — Nhãn "Ra" ở bảng lượt chấm công đổi sang màu đỏ
 
 - `Attendance.jsx`: Badge loại "Ra" từ `neutral` (xám) sang `error` (đỏ), "Vào" giữ xanh; sửa mục 7.5 PROJECT_SPEC.md.
