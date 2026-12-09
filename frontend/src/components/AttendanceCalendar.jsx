@@ -74,7 +74,8 @@ function DayTooltip({ entry, title }) {
 }
 
 // Một ô ngày có dữ liệu
-function DayCell({ entry, day, month, year, isToday, title }) {
+// showRuns: màn hẹp (không có rê chuột) thì liệt kê luôn từng lượt vào/ra ngay trong thẻ
+function DayCell({ entry, day, month, year, isToday, title, showRuns = false }) {
   const tone = TONES[toneOf(entry)];
   return (
     <Tooltip content={<DayTooltip entry={entry} title={title} />} placement="above" delay={100}>
@@ -100,6 +101,17 @@ function DayCell({ entry, day, month, year, isToday, title }) {
             {entry.canh_bao.length > 0 && <div className="font-medium">{entry.canh_bao.join(' · ')}</div>}
           </div>
         </div>
+        {showRuns && (
+          <div className={`flex flex-col gap-0.5 border-t border-(--color-border) px-2 py-1.5 text-xs tabular-nums ${tone.body}`}>
+            {entry.luot.map((r) => (
+              <div key={`${r.loai}-${r.thoi_gian}`} className="flex gap-2">
+                <span className="w-8">{r.loai === 'vao' ? 'Vào' : 'Ra'}</span>
+                <span>{String(r.thoi_gian).slice(11, 19)}</span>
+                {r.lap && <span className="opacity-70">(quẹt lặp, không tính)</span>}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </Tooltip>
   );
@@ -151,7 +163,7 @@ export default function AttendanceCalendar({ reloadKey }) {
         <Heading level={2}>Tháng {pad2(month + 1)}/{year}</Heading>
         <Button label="Tháng sau" isIconOnly variant="secondary" size="sm" icon={<Icon icon={ChevronRight} />} onClick={() => shiftMonth(1)} />
         <Button label="Tháng này" variant="ghost" size="sm" onClick={() => setView({ year: Number(todayKey.slice(0, 4)), month: Number(todayKey.slice(5, 7)) - 1 })} />
-        <Text color="secondary" className="ml-auto">{enough} ngày đạt quy định · {short} ngày chưa đạt · Tổng {formatMinutes(totalMinutes)}</Text>
+        <Text color="secondary" className="md:ml-auto">{enough} ngày đạt quy định · {short} ngày chưa đạt · Tổng {formatMinutes(totalMinutes)}</Text>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -161,12 +173,22 @@ export default function AttendanceCalendar({ reloadKey }) {
             <Text color="secondary" display="inline">{tone.label}</Text>
           </span>
         ))}
-        <Text color="secondary" display="inline">Giờ trong văn phòng = các khoảng vào→ra, trừ nghỉ trưa 12:00–13:00. Rê chuột vào ngày để xem từng lượt.</Text>
+        <Text color="secondary" display="inline">Giờ trong văn phòng = các khoảng vào→ra, trừ nghỉ trưa 12:00–13:00. Rê chuột vào ngày (hoặc xem trong thẻ trên điện thoại) để biết từng lượt.</Text>
       </div>
 
       <ErrorBox message={error} />
       <div className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}>
-        <div className="grid min-w-[760px] grid-cols-7 gap-2">
+        {/* Màn hẹp (dưới 768px): danh sách các ngày có dữ liệu, ngày mới nhất trước */}
+        <div className="flex flex-col gap-2 md:hidden">
+          {items.length === 0 && !loading && <Text color="secondary">Tháng này chưa có lượt chấm công nào.</Text>}
+          {[...items].sort((a, b) => (a.ngay < b.ngay ? 1 : -1)).map((entry) => {
+            const day = Number(entry.ngay.slice(8, 10));
+            const weekday = WEEKDAYS[(offset + day - 1) % 7];
+            return <DayCell key={entry.ngay} entry={entry} day={day} month={month} year={year} isToday={entry.ngay === todayKey} title={`${weekday}, ${pad2(day)}/${pad2(month + 1)}/${year}`} showRuns />;
+          })}
+        </div>
+        {/* Màn rộng: lịch tháng 7 cột */}
+        <div className="hidden grid-cols-7 gap-2 md:grid">
           {WEEKDAYS.map((name) => <div key={name} className="py-1 text-center text-xs font-medium text-(--color-text-secondary)">{name}</div>)}
           {Array.from({ length: cellCount }, (_, index) => {
             const day = index - offset + 1;

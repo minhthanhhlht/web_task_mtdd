@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Lịch chấm công dùng được trên điện thoại
+
+- Lưới lịch 7 cột bị ép nhỏ trên màn hẹp. Nay dưới 768px (`md`) hiện danh sách thẻ theo ngày (chỉ ngày có dữ liệu, mới nhất trước), mỗi thẻ liệt kê luôn từng lượt vào/ra vì điện thoại không rê chuột được; từ 768px trở lên vẫn là lịch tháng. File đổi: `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`. Thử ở khung 390px (giả lập điện thoại), không tràn ngang.
+
 ## 2026-12-09 — Thêm nhãn "Trong văn phòng" cho tổng thời gian ở ô ngày
 
 - Ô ngày của lịch chấm công trước đây chỉ ghi số (ví dụ "6 giờ 45 phút") không có chú thích; nay có dòng nhãn "Trong văn phòng" phía trên. File đổi: `AttendanceCalendar.jsx`, `PROJECT_SPEC.md`. Thử bằng server tạm có đồng hồ giả (4 kịch bản giờ dự kiến ra).
