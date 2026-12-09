@@ -159,15 +159,17 @@ export function leaveTimeFor8h(open, committed) {
 function checkWindows(entry, stillIn) {
   const canh_bao = [];
   let sai_khung = false;
+  // Chữ hiển thị đủ giây; so khung giờ vẫn theo giờ:phút
   const hm = (value) => value.slice(11, 16);
+  const hms = (value) => value.slice(11, 19);
   if (!entry.vao_dau) canh_bao.push('Thiếu lượt vào');
   else {
     const t = hm(entry.vao_dau);
-    if (t < CHECK_IN_WINDOW[0]) { canh_bao.push(`Vào sớm ${t}`); sai_khung = true; } else if (t > CHECK_IN_WINDOW[1]) { canh_bao.push(`Vào muộn ${t}`); sai_khung = true; }
+    if (t < CHECK_IN_WINDOW[0]) { canh_bao.push(`Vào sớm ${hms(entry.vao_dau)}`); sai_khung = true; } else if (t > CHECK_IN_WINDOW[1]) { canh_bao.push(`Vào muộn ${hms(entry.vao_dau)}`); sai_khung = true; }
   }
   if (entry.luot[entry.luot.length - 1].loai === 'ra') {
     const t = hm(entry.ra_cuoi);
-    if (t < CHECK_OUT_WINDOW[0]) { canh_bao.push(`Ra sớm ${t}`); sai_khung = true; } else if (t > CHECK_OUT_WINDOW[1]) { canh_bao.push(`Ra muộn ${t}`); sai_khung = true; }
+    if (t < CHECK_OUT_WINDOW[0]) { canh_bao.push(`Ra sớm ${hms(entry.ra_cuoi)}`); sai_khung = true; } else if (t > CHECK_OUT_WINDOW[1]) { canh_bao.push(`Ra muộn ${hms(entry.ra_cuoi)}`); sai_khung = true; }
   } else if (!stillIn) canh_bao.push('Thiếu lượt ra');
   return { canh_bao, sai_khung };
 }

@@ -24,7 +24,7 @@ import { fromInputDateTime, getNow } from '../constants.js';
 import usePageSize from '../usePageSize.js';
 
 // 'YYYY-MM-DD HH:mm:ss' → 'HH:mm'
-const timeOf = (value) => (value ? String(value).slice(11, 16) : '—');
+const timeOf = (value) => (value ? String(value).slice(11, 19) : '—');
 // 'YYYY-MM-DD' → 'dd/mm/yyyy'
 const dayOf = (value) => `${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(0, 4)}`;
 
@@ -116,14 +116,14 @@ export default function Attendance() {
   };
 
   const remove = useCallback(async (record) => {
-    const ok = await dialog.confirm({ title: 'Xóa lượt chấm công', message: `Xóa lượt ${record.loai === 'vao' ? 'vào' : 'ra'} lúc ${record.thoi_gian.slice(0, 16)}?`, confirmLabel: 'Xóa', danger: true });
+    const ok = await dialog.confirm({ title: 'Xóa lượt chấm công', message: `Xóa lượt ${record.loai === 'vao' ? 'vào' : 'ra'} lúc ${record.thoi_gian.slice(0, 19)}?`, confirmLabel: 'Xóa', danger: true });
     if (!ok) return;
     try { await deleteAttendance(record.id); toast.success('Đã xóa lượt chấm công'); load(); } catch (err) { toast.error(err.message); }
   }, [dialog, toast, load]);
 
   // Hộp chọn từng dòng; đổi trang/số dòng thì bỏ chọn để không xóa nhầm lượt đang không nhìn thấy
   const { selectionConfig, selectionState } = useTableSelectionState({ data: records.items, idKey: (r) => String(r.id), selectedKeys, setSelectedKeys });
-  const selectionPlugin = useTableSelection({ ...selectionConfig, getRowLabel: (r) => `${r.loai === 'vao' ? 'Vào' : 'Ra'} ${String(r.thoi_gian).slice(0, 16)}` });
+  const selectionPlugin = useTableSelection({ ...selectionConfig, getRowLabel: (r) => `${r.loai === 'vao' ? 'Vào' : 'Ra'} ${String(r.thoi_gian).slice(0, 19)}` });
   useEffect(() => { setSelectedKeys(new Set()); }, [page, limit]);
 
   // Xóa các lượt đang chọn sau khi xác nhận

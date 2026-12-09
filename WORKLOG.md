@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Mọi giờ trong chấm công hiện đủ giờ:phút:giây
+
+- Ô ngày của lịch (giờ vào đầu – ra cuối), dòng "Dự kiến ra", chú thích "Vào/Ra sớm/muộn", thẻ trạng thái, toast và hộp xác nhận xóa đều hiện `HH:mm:ss` (tooltip và bảng lượt đã có giây từ trước). Việc so với khung giờ 07:30–08:30 / 16:30–17:30 vẫn theo giờ:phút. File đổi: `backend/attendance.js`, `AttendanceCalendar.jsx`, `Attendance.jsx`, `PROJECT_SPEC.md`.
+
 ## 2026-12-09 — Thêm ô tìm kiếm cho danh sách API key
 
 - `ApiKeysPanel.jsx`: ô tìm lọc theo tên key, tiền tố khóa và chủ key (admin), lọc ở trình duyệt trước khi phân trang; đổi từ khóa thì về trang 1; không khớp thì báo "Không tìm thấy key nào.". Cập nhật mục 7.5 PROJECT_SPEC.md.

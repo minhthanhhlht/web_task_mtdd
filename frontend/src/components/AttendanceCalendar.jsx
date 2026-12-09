@@ -23,8 +23,8 @@ const TONES = {
 
 const pad2 = (n) => String(n).padStart(2, '0');
 const dayKey = (year, month, day) => `${year}-${pad2(month + 1)}-${pad2(day)}`;
-// 'YYYY-MM-DD HH:mm:ss' → 'HH:mm'
-const hm = (value) => (value ? String(value).slice(11, 16) : '--:--');
+// 'YYYY-MM-DD HH:mm:ss' → 'HH:mm:ss'
+const hms = (value) => (value ? String(value).slice(11, 19) : '--:--:--');
 
 // 125 phút → "2 giờ 05 phút"
 function formatMinutes(total) {
@@ -52,9 +52,9 @@ function overtimeText(entry) {
 // Chữ giờ ra về dự kiến cho hôm nay (đang ở công ty): giờ sớm nhất ra để đủ 8 giờ và vẫn trong khung ra 16:30-17:30
 function leaveHintText(entry) {
   if (entry.co_the_ra_ngay) return 'Có thể ra về ngay';
-  const time = String(entry.ra_som_nhat).slice(11, 16);
+  const time = String(entry.ra_som_nhat).slice(11, 19);
   if (!entry.ra_qua_han) return `Dự kiến ra ${time}`;
-  return time > '17:30' ? `Dự kiến ra ${time} (quá 17:30)` : 'Đã quá 17:30';
+  return time.slice(0, 5) > '17:30' ? `Dự kiến ra ${time} (quá 17:30)` : 'Đã quá 17:30';
 }
 
 // Nội dung hộp gợi ý khi rê chuột: chỉ thứ ngày và các giờ vào/ra trong ngày (thông tin còn lại hiện ngay trong ô)
@@ -85,7 +85,7 @@ function DayCell({ entry, day, month, year, isToday, title }) {
       >
         <div className={`flex items-center justify-between gap-1 px-2 py-1 text-xs font-medium tabular-nums ${tone.head}`}>
           <span>{pad2(day)}/{pad2(month + 1)}</span>
-          <span>{hm(entry.vao_dau)} – {entry.dang_o_cong_ty ? '--:--' : hm(entry.ra_cuoi)}</span>
+          <span>{hms(entry.vao_dau)} – {entry.dang_o_cong_ty ? '--:--:--' : hms(entry.ra_cuoi)}</span>
         </div>
         <div className={`flex flex-1 items-start gap-2 px-2 py-2 ${tone.body}`}>
           <div className="flex w-10 shrink-0 flex-col items-center leading-tight">
