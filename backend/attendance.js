@@ -166,7 +166,7 @@ export function leaveTimeFor8h(open, committed) {
   return end;
 }
 
-// Kiểm tra giờ vào đầu / ra cuối của một ngày so với khung giờ quy định; trả danh sách chú thích và cờ sai_khung (vào/ra ngoài khung). Hôm nay đang ở công ty thì chưa xét giờ ra.
+// Kiểm tra giờ vào đầu / ra cuối của một ngày: vào muộn (sau 08:30) hoặc ra sớm (trước 16:30) thì trả chú thích và cờ sai_khung. Hôm nay đang ở công ty thì chưa xét giờ ra.
 function checkWindows(entry, stillIn) {
   const canh_bao = [];
   let sai_khung = false;
@@ -176,11 +176,13 @@ function checkWindows(entry, stillIn) {
   if (!entry.vao_dau) canh_bao.push('Thiếu lượt vào');
   else {
     const t = hm(entry.vao_dau);
-    if (t < CHECK_IN_WINDOW[0]) { canh_bao.push(`Vào sớm ${hms(entry.vao_dau)}`); sai_khung = true; } else if (t > CHECK_IN_WINDOW[1]) { canh_bao.push(`Vào muộn ${hms(entry.vao_dau)}`); sai_khung = true; }
+    // Chỉ vào muộn (sau 08:30) mới đỏ; vào sớm trước 07:30 không sao (giờ làm tính từ 07:30)
+    if (t > CHECK_IN_WINDOW[1]) { canh_bao.push(`Vào muộn ${hms(entry.vao_dau)}`); sai_khung = true; }
   }
   if (entry.luot[entry.luot.length - 1].loai === 'ra') {
     const t = hm(entry.ra_cuoi);
-    if (t < CHECK_OUT_WINDOW[0]) { canh_bao.push(`Ra sớm ${hms(entry.ra_cuoi)}`); sai_khung = true; } else if (t > CHECK_OUT_WINDOW[1]) { canh_bao.push(`Ra muộn ${hms(entry.ra_cuoi)}`); sai_khung = true; }
+    // Chỉ ra sớm (trước 16:30) mới đỏ; ra muộn sau 17:30 không sao
+    if (t < CHECK_OUT_WINDOW[0]) { canh_bao.push(`Ra sớm ${hms(entry.ra_cuoi)}`); sai_khung = true; }
   } else if (!stillIn) canh_bao.push('Thiếu lượt ra');
   return { canh_bao, sai_khung };
 }

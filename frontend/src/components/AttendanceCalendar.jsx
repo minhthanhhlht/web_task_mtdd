@@ -17,7 +17,7 @@ const WEEKDAYS = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sá
 // Màu từng loại ngày (chỉ dùng token Astryx): phần đầu ô và phần thân ô
 const TONES = {
   done: { label: 'Đủ 8 giờ trong văn phòng', head: 'bg-(--color-success) text-(--color-on-success)', body: 'bg-(--color-success-muted) text-(--color-on-success-muted)' },
-  short: { label: 'Chưa đủ 8 giờ hoặc chấm công ngoài khung giờ', head: 'bg-(--color-error) text-(--color-on-error)', body: 'bg-(--color-error-muted) text-(--color-on-error-muted)' },
+  short: { label: 'Chưa đủ 8 giờ, vào muộn (sau 08:30) hoặc ra sớm (trước 16:30)', head: 'bg-(--color-error) text-(--color-on-error)', body: 'bg-(--color-error-muted) text-(--color-on-error-muted)' },
   inside: { label: 'Đang ở công ty, chưa đủ giờ', head: 'bg-(--color-accent) text-(--color-on-accent)', body: 'bg-(--color-background-surface) text-(--color-text-primary)' },
 };
 
