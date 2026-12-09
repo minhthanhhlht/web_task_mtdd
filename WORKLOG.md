@@ -2,6 +2,11 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-09 — Chấm công ngoài khung giờ vào/ra thì báo đỏ kèm chú thích
+
+- Vào đầu ngoài 07:30-08:30 hoặc ra cuối ngoài 16:30-17:30 thì ô ngày đỏ, dù đã đủ 8 giờ. Backend `summarize` trả thêm `sai_khung` và `canh_bao` ("Vào sớm/muộn HH:mm", "Ra sớm/muộn HH:mm", "Thiếu lượt vào/ra"); hôm nay đang ở công ty thì chưa xét giờ ra. Frontend: chú thích hiện trong ô và trong tooltip; dòng tổng đổi thành "N ngày đạt quy định · M ngày chưa đạt".
+- Thử bằng server tạm: 08:00-17:45 (ra muộn 17:45) đỏ; 09:00-18:30 đỏ với hai chú thích; ngày chỉ có "ra" đỏ "Thiếu lượt vào"; ngày đủ giờ trong khung xanh.
+
 ## 2026-12-09 — Áp dụng quy định 8 giờ trong văn phòng vào lịch chấm công
 
 - Quy định: vào 07:30-08:30, ra 16:30-17:30; đủ 8 giờ trong văn phòng, trừ nghỉ trưa 12:00-13:00; ra ngoài bao lâu phải ở lại bù bấy lâu (nên chỉ cần tổng vào→ra đủ 480 phút). Đủ thì ô xanh, chưa đủ thì đỏ (ghi "Thiếu …"), hôm nay đang ở công ty mà chưa đủ giờ thì xanh dương; ngoài khung giờ vào/ra chỉ nhắc trong tooltip.

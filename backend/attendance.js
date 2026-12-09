@@ -120,6 +120,10 @@ const REQUIRED_MINUTES = 8 * 60;
 const LUNCH_START = '12:00:00';
 const LUNCH_END = '13:00:00';
 
+// Khung giờ chấm công hợp lệ: vào 07:30-08:30, ra 16:30-17:30
+const CHECK_IN_WINDOW = ['07:30', '08:30'];
+const CHECK_OUT_WINDOW = ['16:30', '17:30'];
+
 // Số phút ở văn phòng của một lượt vào→ra (cùng ngày) sau khi trừ phần trùng giờ nghỉ trưa
 function officeMinutes(from, to) {
   const day = from.slice(0, 10);
@@ -129,6 +133,23 @@ function officeMinutes(from, to) {
   const overlapTo = to < lunchEnd ? to : lunchEnd;
   const lunch = overlapTo > overlapFrom ? minutesBetween(overlapFrom, overlapTo) : 0;
   return Math.max(0, minutesBetween(from, to) - lunch);
+}
+
+// Kiểm tra giờ vào đầu / ra cuối của một ngày so với khung giờ quy định; trả danh sách chú thích và cờ sai_khung (vào/ra ngoài khung). Hôm nay đang ở công ty thì chưa xét giờ ra.
+function checkWindows(entry, stillIn) {
+  const canh_bao = [];
+  let sai_khung = false;
+  const hm = (value) => value.slice(11, 16);
+  if (!entry.vao_dau) canh_bao.push('Thiếu lượt vào');
+  else {
+    const t = hm(entry.vao_dau);
+    if (t < CHECK_IN_WINDOW[0]) { canh_bao.push(`Vào sớm ${t}`); sai_khung = true; } else if (t > CHECK_IN_WINDOW[1]) { canh_bao.push(`Vào muộn ${t}`); sai_khung = true; }
+  }
+  if (entry.luot[entry.luot.length - 1].loai === 'ra') {
+    const t = hm(entry.ra_cuoi);
+    if (t < CHECK_OUT_WINDOW[0]) { canh_bao.push(`Ra sớm ${t}`); sai_khung = true; } else if (t > CHECK_OUT_WINDOW[1]) { canh_bao.push(`Ra muộn ${t}`); sai_khung = true; }
+  } else if (!stillIn) canh_bao.push('Thiếu lượt ra');
+  return { canh_bao, sai_khung };
 }
 
 // Tổng hợp theo ngày: lần vào đầu, lần ra cuối, tổng phút ở văn phòng (ghép từng cặp vào→ra trong ngày, trừ nghỉ trưa; lần vào chưa có ra của hôm nay tính tới hiện tại) và số phút còn thiếu so với 8 giờ
@@ -155,7 +176,8 @@ function summarize(userId, from, to) {
     const stillIn = entry.open !== null && entry.ngay === today;
     const total = entry.tong_phut + (stillIn ? officeMinutes(entry.open, now) : 0);
     const { open, ...rest } = entry;
-    return { ...rest, tong_phut: total, thieu_phut: Math.max(0, REQUIRED_MINUTES - total), du_gio: total >= REQUIRED_MINUTES, dang_o_cong_ty: stillIn };
+    const { canh_bao, sai_khung } = checkWindows(entry, stillIn);
+    return { ...rest, tong_phut: total, thieu_phut: Math.max(0, REQUIRED_MINUTES - total), du_gio: total >= REQUIRED_MINUTES, canh_bao, sai_khung, dang_o_cong_ty: stillIn };
   }).sort((a, b) => (a.ngay < b.ngay ? 1 : -1));
 }
 
