@@ -132,13 +132,24 @@ function DayCell({ entry, day, month, year, isToday, title, selected = false, on
 }
 
 // Ô gọn cho màn hẹp: chỉ số ngày + tổng giờ, tô màu theo loại; chạm/bấm để mở tooltip lượt vào/ra và xem thẻ chi tiết bên dưới
-function CompactCell({ entry, day, title, isToday, selected, onSelect }) {
+function CompactCell({ entry, day, title, isToday, selected, tooltipOpen, onSelect, onTooltipChange }) {
   const tone = TONES[toneOf(entry)];
   return (
-    <Tooltip content={<DayTooltip entry={entry} title={title} />} placement="above" touchTrigger="tap" delay={100}>
+    <Tooltip
+      content={<DayTooltip entry={entry} title={title} />}
+      placement="above"
+      touchTrigger="none"
+      focusTrigger="never"
+      delay={0}
+      isOpen={tooltipOpen}
+      onOpenChange={onTooltipChange}
+    >
       <button
         type="button"
-        onClick={onSelect}
+        onClick={() => {
+          onSelect();
+          onTooltipChange(!tooltipOpen);
+        }}
         aria-label={`Ngày ${pad2(day)}, ${formatMinutes(entry.tong_phut)}`}
         aria-pressed={selected}
         className={`flex min-h-[56px] w-full flex-col overflow-hidden rounded-[6px] border border-(--color-border) p-0 outline-none focus-visible:ring-2 focus-visible:ring-(--color-accent) ${isToday || selected ? 'ring-2 ring-(--color-accent)' : ''}`}
@@ -168,6 +179,7 @@ export default function AttendanceCalendar({ reloadKey }) {
   const [view, setView] = useState({ year: Number(now.slice(0, 4)), month: Number(now.slice(5, 7)) - 1 });
   const [items, setItems] = useState([]);
   const [selected, setSelected] = useState(todayKey);
+  const [tooltipDay, setTooltipDay] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const { year, month } = view;
@@ -224,12 +236,23 @@ export default function AttendanceCalendar({ reloadKey }) {
             const entry = byDay.get(key);
             const weekday = WEEKDAYS[index % 7];
             const title = `${weekday}, ${pad2(day)}/${pad2(month + 1)}/${year}`;
-            if (!entry) return <EmptyCell key={key} day={pad2(day)} isToday={key === todayKey} selected={selected === key} onSelect={() => setSelected(key)} />;
+            if (!entry) return <EmptyCell key={key} day={pad2(day)} isToday={key === todayKey} selected={selected === key} onSelect={() => { setSelected(key); setTooltipDay(null); }} />;
             return (
               <div key={key} className="min-w-0">
                 {/* Màn rộng: ô đầy đủ có tooltip, bấm để xem chi tiết; màn hẹp: ô gọn chạm để hiện tooltip và xem thẻ chi tiết */}
                 <div className="hidden md:block"><DayCell entry={entry} day={day} month={month} year={year} isToday={key === todayKey} title={title} selected={selected === key} onSelect={() => setSelected(key)} /></div>
-                <div className="md:hidden"><CompactCell entry={entry} day={day} title={title} isToday={key === todayKey} selected={selected === key} onSelect={() => setSelected(key)} /></div>
+                <div className="md:hidden">
+                  <CompactCell
+                    entry={entry}
+                    day={day}
+                    title={title}
+                    isToday={key === todayKey}
+                    selected={selected === key}
+                    tooltipOpen={tooltipDay === key}
+                    onSelect={() => setSelected(key)}
+                    onTooltipChange={(open) => setTooltipDay(open ? key : null)}
+                  />
+                </div>
               </div>
             );
           })}

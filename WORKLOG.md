@@ -4,7 +4,7 @@ Nhật ký phát triển (mới nhất ở trên).
 
 ## 2026-12-10 16:58 — Lịch chấm công điện thoại: hiện tooltip khi chạm ngày, bỏ danh sách vào/ra trong thẻ chi tiết
 
-- `AttendanceCalendar.jsx`: bọc `CompactCell` (màn hẹp `md:hidden`) bằng `<Tooltip content={<DayTooltip ... />} placement="above" touchTrigger="tap" delay={100}>` để khi chạm vào ngày trên điện thoại sẽ hiện tooltip từng lượt vào/ra giống trên PC.
+- `AttendanceCalendar.jsx`: bọc `CompactCell` (màn hẹp `md:hidden`) bằng `<Tooltip content={<DayTooltip ... />} placement="above" touchTrigger="none" focusTrigger="never" isOpen={tooltipOpen} onOpenChange={...}>` điều khiển trực tiếp khi bấm/chạm vào ô ngày để mở tooltip từng lượt vào/ra giống trên PC.
 - Bỏ prop `showRuns` ở `DayCell` và thẻ chi tiết ngày đang chọn bên dưới lịch để không lặp lại danh sách vào/ra trong thẻ.
 - Ghi chú kiểm tra: `vite build` trong môi trường sandbox bị giới hạn bộ nhớ (`memory allocation failed`), cần build/deploy qua Coolify và test trực tiếp trên `https://task.mtdd.io.vn`.
 
