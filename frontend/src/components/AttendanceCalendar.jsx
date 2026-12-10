@@ -172,13 +172,16 @@ function EmptyCell({ day, faded, isToday, selected, onSelect }) {
   );
 }
 
-// reloadKey đổi thì tải lại dữ liệu của tháng đang xem (sau khi ghi/xóa lượt)
-export default function AttendanceCalendar({ reloadKey }) {
+// reloadKey đổi thì tải lại dữ liệu của tháng đang xem (sau khi ghi/xóa lượt); selectedDay/onSelectDay đồng bộ ngày đang chọn với bảng lượt bên dưới
+export default function AttendanceCalendar({ reloadKey, selectedDay, onSelectDay }) {
   const now = getNow();
   const todayKey = now.slice(0, 10);
   const [view, setView] = useState({ year: Number(now.slice(0, 4)), month: Number(now.slice(5, 7)) - 1 });
   const [items, setItems] = useState([]);
-  const [selected, setSelected] = useState(todayKey);
+  const [internalSelected, setInternalSelected] = useState(todayKey);
+  const isControlled = onSelectDay !== undefined;
+  const selected = isControlled ? (selectedDay ?? '') : internalSelected;
+  const selectDay = isControlled ? onSelectDay : setInternalSelected;
   const [tooltipDay, setTooltipDay] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -236,11 +239,11 @@ export default function AttendanceCalendar({ reloadKey }) {
             const entry = byDay.get(key);
             const weekday = WEEKDAYS[index % 7];
             const title = `${weekday}, ${pad2(day)}/${pad2(month + 1)}/${year}`;
-            if (!entry) return <EmptyCell key={key} day={pad2(day)} isToday={key === todayKey} selected={selected === key} onSelect={() => { setSelected(key); setTooltipDay(null); }} />;
+            if (!entry) return <EmptyCell key={key} day={pad2(day)} isToday={key === todayKey} selected={selected === key} onSelect={() => { selectDay(key); setTooltipDay(null); }} />;
             return (
               <div key={key} className="min-w-0">
                 {/* Màn rộng: ô đầy đủ có tooltip, bấm để xem chi tiết; màn hẹp: ô gọn chạm để hiện tooltip và xem thẻ chi tiết */}
-                <div className="hidden md:block"><DayCell entry={entry} day={day} month={month} year={year} isToday={key === todayKey} title={title} selected={selected === key} onSelect={() => setSelected(key)} /></div>
+                <div className="hidden md:block"><DayCell entry={entry} day={day} month={month} year={year} isToday={key === todayKey} title={title} selected={selected === key} onSelect={() => selectDay(key)} /></div>
                 <div className="md:hidden">
                   <CompactCell
                     entry={entry}
@@ -249,7 +252,7 @@ export default function AttendanceCalendar({ reloadKey }) {
                     isToday={key === todayKey}
                     selected={selected === key}
                     tooltipOpen={tooltipDay === key}
-                    onSelect={() => setSelected(key)}
+                    onSelect={() => selectDay(key)}
                     onTooltipChange={(open) => setTooltipDay(open ? key : null)}
                   />
                 </div>

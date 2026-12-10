@@ -96,7 +96,12 @@ export const backupDownloadUrl = (name) => `/api/backups/${encodeURIComponent(na
 
 // Chấm công vào/ra công ty (của chính tài khoản đang đăng nhập) và API key cho hệ thống bên ngoài
 export const getAttendanceStatus = () => request('GET', '/api/attendance/status');
-export const listAttendance = ({ page = 1, limit = 10 } = {}) => request('GET', `/api/attendance?page=${page}&limit=${limit}`);
+export const listAttendance = ({ from, to, page = 1, limit = 10 } = {}) => {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (from) params.set('from', from);
+  if (to) params.set('to', to);
+  return request('GET', `/api/attendance?${params}`);
+};
 export const getAttendanceSummary = ({ from, to } = {}) => request('GET', `/api/attendance/summary${from && to ? `?from=${from}&to=${to}` : ''}`);
 export const addAttendance = (body) => request('POST', '/api/attendance', body);
 export const deleteAttendance = (id) => request('DELETE', `/api/attendance/${id}`);

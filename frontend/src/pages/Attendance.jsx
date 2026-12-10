@@ -60,9 +60,9 @@ function BackfillForm({ onAdded }) {
     if (!when) { toast.error('Vui lòng chọn thời điểm'); return; }
     setSaving(true);
     try {
-      await addAttendance({ loai: type, thoi_gian: fromInputDateTime(when) });
+      const record = await addAttendance({ loai: type, thoi_gian: fromInputDateTime(when) });
       toast.success('Đã ghi bù lượt chấm công');
-      onAdded();
+      onAdded(record.thoi_gian.slice(0, 10));
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -142,6 +142,7 @@ export default function Attendance() {
   const dialog = useDialog();
   const [limit, changeLimit] = usePageSize();
   const [page, setPage] = useState(1);
+  const [selectedDay, setSelectedDay] = useState(() => getNow().slice(0, 10)); // ngày đang chọn trên lịch ('' = xem tất cả)
   const [status, setStatus] = useState(null);
   const [reloadKey, setReloadKey] = useState(0); // đổi giá trị này thì lịch tháng tải lại
   const [records, setRecords] = useState({ items: [], total: 0 });
@@ -150,16 +151,23 @@ export default function Attendance() {
   const [busy, setBusy] = useState(false);
   const [selectedKeys, setSelectedKeys] = useState(() => new Set()); // id các lượt đang tick để xóa nhiều
 
-  // Tải trạng thái và danh sách lượt (lịch tháng tự tải lại theo reloadKey)
+  // Tải trạng thái và danh sách lượt (lọc theo ngày đang chọn nếu có; lịch tháng tự tải lại theo reloadKey)
   const load = useCallback(() => {
     setLoading(true);
     setReloadKey((k) => k + 1);
-    Promise.all([getAttendanceStatus(), listAttendance({ page, limit })])
+    const filter = selectedDay ? { from: selectedDay, to: selectedDay } : {};
+    Promise.all([getAttendanceStatus(), listAttendance({ ...filter, page, limit })])
       .then(([st, list]) => { setStatus(st); setRecords(list); setError(''); })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
-  }, [page, limit]);
+  }, [selectedDay, page, limit]);
   useEffect(() => { load(); }, [load]);
+
+  // Đổi ngày chọn trên lịch: lọc bảng theo ngày đó và quay về trang 1
+  const selectDay = useCallback((day) => {
+    setSelectedDay(day);
+    setPage(1);
+  }, []);
 
   // Bấm Vào/Ra: ghi ngay với giờ hiện tại
   const punch = async (type) => {
@@ -167,7 +175,10 @@ export default function Attendance() {
     try {
       const record = await addAttendance({ loai: type });
       toast.success(`${type === 'vao' ? 'Đã ghi vào công ty' : 'Đã ghi ra khỏi công ty'} lúc ${timeOf(record.thoi_gian)}`);
-      if (page !== 1) setPage(1); else load();
+      const recordDay = record.thoi_gian.slice(0, 10);
+      if (selectedDay && selectedDay !== recordDay) { setSelectedDay(recordDay); setPage(1); }
+      else if (page !== 1) setPage(1);
+      else load();
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -184,7 +195,7 @@ export default function Attendance() {
   // Hộp chọn từng dòng; đổi trang/số dòng thì bỏ chọn để không xóa nhầm lượt đang không nhìn thấy
   const { selectionConfig, selectionState } = useTableSelectionState({ data: records.items, idKey: (r) => String(r.id), selectedKeys, setSelectedKeys });
   const selectionPlugin = useTableSelection({ ...selectionConfig, getRowLabel: (r) => `${r.loai === 'vao' ? 'Vào' : 'Ra'} ${String(r.thoi_gian).slice(0, 19)}` });
-  useEffect(() => { setSelectedKeys(new Set()); }, [page, limit]);
+  useEffect(() => { setSelectedKeys(new Set()); }, [selectedDay, page, limit]);
 
   // Xóa các lượt đang chọn sau khi xác nhận
   const removeSelected = async () => {
@@ -218,7 +229,11 @@ export default function Attendance() {
 
       <div className="flex flex-col gap-3">
         <Heading level={2}>Ghi bù một lượt đã quên</Heading>
-        <BackfillForm onAdded={() => { if (page !== 1) setPage(1); else load(); }} />
+        <BackfillForm onAdded={(addedDay) => {
+          if (selectedDay && addedDay && selectedDay !== addedDay) { setSelectedDay(addedDay); setPage(1); }
+          else if (page !== 1) setPage(1);
+          else load();
+        }} />
       </div>
 
       <div className="flex flex-col gap-3">
@@ -228,11 +243,16 @@ export default function Attendance() {
       </div>
 
       <div className="flex flex-col gap-3">
-        <AttendanceCalendar reloadKey={reloadKey} />
+        <AttendanceCalendar reloadKey={reloadKey} selectedDay={selectedDay} onSelectDay={selectDay} />
       </div>
 
       <div className="flex flex-col gap-3">
-        <Heading level={2}>Các lượt vào/ra</Heading>
+        <div className="flex flex-wrap items-center gap-2">
+          <Heading level={2}>Các lượt vào/ra{selectedDay ? ` — ${dayOf(selectedDay)}` : ''}</Heading>
+          {selectedDay
+            ? <Button label="Xem tất cả" variant="ghost" size="sm" onClick={() => selectDay('')} />
+            : <Button label="Lọc hôm nay" variant="ghost" size="sm" onClick={() => selectDay(getNow().slice(0, 10))} />}
+        </div>
         {selectionState.hasSelection && (
           <div className="flex flex-wrap items-center gap-3 rounded-[8px] border border-(--color-border) bg-(--color-background-muted) px-3 py-2">
             <Text weight="medium">Đã chọn {selectionState.selectedCount} lượt</Text>
@@ -240,7 +260,7 @@ export default function Attendance() {
             <Button label="Bỏ chọn" variant="ghost" size="sm" onClick={selectionState.clearSelection} />
           </div>
         )}
-        <DataTable minWidth={760} data={records.items} columns={recordColumns} idKey="id" density="compact" plugins={{ selection: selectionPlugin }} isLoading={loading} emptyState={loading ? false : <EmptyState title="Chưa có lượt nào." isCompact />} />
+        <DataTable minWidth={760} data={records.items} columns={recordColumns} idKey="id" density="compact" plugins={{ selection: selectionPlugin }} isLoading={loading} emptyState={loading ? false : <EmptyState title={selectedDay ? `Không có lượt nào trong ngày ${dayOf(selectedDay)}.` : 'Chưa có lượt nào.'} isCompact />} />
         <Pagination total={records.total} page={page} limit={limit} unit="lượt" onChangePage={setPage} onChangeLimit={(v) => { changeLimit(v); setPage(1); }} />
       </div>
 

@@ -2,6 +2,12 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-10 17:19 — Lọc danh sách "Các lượt vào/ra" theo ngày đang chọn trên lịch
+
+- `frontend/src/api.js`: `listAttendance` hỗ trợ tham số `from` và `to` gửi lên `GET /api/attendance`.
+- `AttendanceCalendar.jsx`: hỗ trợ prop `selectedDay` và `onSelectDay` để đồng bộ ngày đang chọn với trang `Attendance.jsx`.
+- `Attendance.jsx`: mặc định lọc bảng "Các lượt vào/ra" theo ngày đang chọn trên lịch (khi bấm ngày khác thì bảng cập nhật đúng ngày đó và về trang 1); thêm nút "Xem tất cả" / "Lọc hôm nay" cạnh tiêu đề.
+
 ## 2026-12-10 16:58 — Lịch chấm công điện thoại: hiện tooltip khi chạm ngày, bỏ danh sách vào/ra trong thẻ chi tiết
 
 - `AttendanceCalendar.jsx`: bọc `CompactCell` (màn hẹp `md:hidden`) bằng `<Tooltip content={<DayTooltip ... />} placement="above" touchTrigger="none" focusTrigger="never" isOpen={tooltipOpen} onOpenChange={...}>` điều khiển trực tiếp khi bấm/chạm vào ô ngày để mở tooltip từng lượt vào/ra giống trên PC.
