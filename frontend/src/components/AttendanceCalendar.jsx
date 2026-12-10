@@ -59,16 +59,16 @@ function toneOf(entry) {
 
 // Chữ so với 8 giờ: dư bao nhiêu phút, đủ đúng 8 giờ, hoặc thiếu bao nhiêu phút
 function overtimeText(entry) {
-  if (entry.du_phut > 0) return `Dư ${formatMinutes(entry.du_phut)}`;
+  if (entry.du_phut > 0) return `Dư: ${formatMinutes(entry.du_phut)}`;
   if (entry.du_gio) return `Đủ ${formatMinutes(entry.yeu_cau_phut)}`;
-  return `Thiếu ${formatMinutes(entry.thieu_phut)}`;
+  return `Thiếu: ${formatMinutes(entry.thieu_phut)}`;
 }
 
 // Chữ giờ ra về dự kiến cho hôm nay: giờ sớm nhất ra để đủ 8 giờ (không có khung giờ ra muộn nhất); đang ra ngoài thì tính như vào lại ngay bây giờ
 function leaveHintText(entry) {
   if (entry.co_the_ra_ngay) return 'Có thể ra về ngay';
-  const text = `Dự kiến ra ${String(entry.ra_som_nhat).slice(11, 19)}`;
-  return entry.dang_o_cong_ty ? text : `Vào lại ngay: ${text}`;
+  const text = `Dự kiến ra: ${String(entry.ra_som_nhat).slice(11, 19)}`;
+  return entry.dang_o_cong_ty ? text : `Vào lại ngay, ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 }
 
 // Nội dung hộp gợi ý khi rê chuột: chỉ thứ ngày và các giờ vào/ra trong ngày (thông tin còn lại hiện ngay trong ô)
@@ -119,11 +119,10 @@ function DayCell({ entry, day, month, year, isToday, title, showRuns = false, se
               </div>
               <div className="min-w-0 text-xs leading-tight">
                 {entry.nghi && <div className="font-bold">{LEAVE_LABELS[entry.nghi]} (cần {formatMinutes(entry.yeu_cau_phut)})</div>}
-                <div className="tabular-nums">Trong văn phòng</div>
-                <div className="tabular-nums"><BoldTimes text={formatMinutes(entry.tong_phut)} /></div>
-                <div className="tabular-nums"><BoldTimes text={overtimeText(entry)} /></div>
-                {entry.ra_som_nhat && <div className="font-bold tabular-nums">{leaveHintText(entry)}</div>}
-                {entry.canh_bao.length > 0 && <div className="tabular-nums"><BoldTimes text={entry.canh_bao.join(' · ')} /></div>}
+                <div className="whitespace-nowrap tabular-nums">Trong văn phòng: <BoldTimes text={formatMinutes(entry.tong_phut)} /></div>
+                <div className="whitespace-nowrap tabular-nums"><BoldTimes text={overtimeText(entry)} /></div>
+                {entry.ra_som_nhat && <div className="whitespace-nowrap font-bold tabular-nums">{leaveHintText(entry)}</div>}
+                {entry.canh_bao.map((note) => <div key={note} className="whitespace-nowrap tabular-nums"><BoldTimes text={note} /></div>)}
               </div>
             </>
           )}

@@ -188,16 +188,16 @@ function checkWindows(entry, stillIn, beforeCutoff, leave) {
   else if (!leave) {
     const t = hm(entry.vao_dau);
     // Chỉ vào muộn (sau 08:30) mới đỏ; vào sớm trước 07:30 không sao (giờ làm tính từ 07:30). Nghỉ buổi sáng thì không xét giờ vào
-    if (t > CHECK_IN_WINDOW[1]) { canh_bao.push(`Vào muộn ${hms(entry.vao_dau)}`); sai_khung = true; }
+    if (t > CHECK_IN_WINDOW[1]) { canh_bao.push(`Vào muộn: ${hms(entry.vao_dau)}`); sai_khung = true; }
   } else if (leave === 'chieu') {
     const t = hm(entry.vao_dau);
-    if (t > CHECK_IN_WINDOW[1]) { canh_bao.push(`Vào muộn ${hms(entry.vao_dau)}`); sai_khung = true; }
+    if (t > CHECK_IN_WINDOW[1]) { canh_bao.push(`Vào muộn: ${hms(entry.vao_dau)}`); sai_khung = true; }
   }
   if (entry.luot[entry.luot.length - 1].loai === 'ra') {
     const t = hm(entry.ra_cuoi);
     // Ra sớm (trước 16:30) chỉ là chú thích, không tô đỏ (thiếu giờ thì ô vàng cam); ra muộn sau 17:30 không sao; nghỉ nửa ngày thì không xét giờ ra
     // Hôm nay chưa tới 16:30 thì lần ra có thể chỉ là ra ngoài giữa ngày, chưa coi là về sớm
-    if (!leave && t < CHECK_OUT_WINDOW[0] && !beforeCutoff) canh_bao.push(`Ra sớm ${hms(entry.ra_cuoi)}`);
+    if (!leave && t < CHECK_OUT_WINDOW[0] && !beforeCutoff) canh_bao.push(`Ra sớm: ${hms(entry.ra_cuoi)}`);
   } else if (!stillIn) canh_bao.push('Thiếu lượt ra');
   return { canh_bao, sai_khung };
 }
@@ -252,7 +252,7 @@ function summarize(userId, from, to) {
     // Hôm nay mà chưa tới 16:30: chưa đủ 8 giờ cũng chưa đỏ (còn thời gian để bù)
     const beforeCutoff = entry.ngay === today && now.slice(11, 16) < CHECK_OUT_WINDOW[0];
     const { canh_bao, sai_khung } = checkWindows(entry, stillIn || autoOut, beforeCutoff, leaveType);
-    if (autoOut && leaveType !== 'ca_ngay') canh_bao.push(`Quên quẹt ra, tự tính ra ${autoTime.slice(11, 19)}`);
+    if (autoOut && leaveType !== 'ca_ngay') canh_bao.push(`Quên quẹt ra, tự tính ra: ${autoTime.slice(11, 19)}`);
     // Hôm nay: giờ sớm nhất ra về để vừa đủ 8 giờ (cộng vài phút đệm), tính từ giờ vào thật của bạn, không có mốc sàn 16:30.
     // Đang ra ngoài giữa ngày mà chưa đủ giờ thì tính như thể vào lại ngay bây giờ, nên giờ dự kiến lùi dần theo thời gian ở ngoài (như app gốc)
     let leave = {};

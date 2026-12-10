@@ -2,6 +2,10 @@
 
 Nhật ký phát triển (mới nhất ở trên).
 
+## 2026-12-10 — Ô ngày chấm công: mỗi dòng một hàng, thêm dấu hai chấm
+
+- "Trong văn phòng: <giờ>" nay nằm trên một dòng (không xuống dòng), các dòng khác cũng `whitespace-nowrap`; thêm dấu `:` cho "Dư:", "Thiếu:", "Dự kiến ra:", "Vào muộn:", "Ra sớm:", "Quên quẹt ra, tự tính ra:" (chuỗi `canh_bao` ở `backend/attendance.js`). Mỗi chú thích là một dòng riêng (bỏ nối bằng " · "). Công thức không đổi.
+
 ## 2026-12-10 — Bấm chọn ngày trên lịch chấm công để xem từng lượt vào/ra
 
 - `AttendanceCalendar.jsx`: ô ngày ở màn lớn (trước chỉ rê chuột mới thấy Tooltip) giờ bấm được (`role="button"`, `aria-pressed`, Enter/Space, viền nổi khi chọn); ô ngày trống cũng bấm được. Chi tiết ngày được chọn hiện dưới lịch ở mọi cỡ màn (ngày không có dữ liệu: "Ngày dd/mm/yyyy chưa có lượt chấm công nào."). Không đổi công thức tính giờ.
