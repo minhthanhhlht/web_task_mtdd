@@ -90,8 +90,7 @@ function DayTooltip({ entry, title }) {
 }
 
 // Một ô ngày có dữ liệu
-// showRuns: màn hẹp (không có rê chuột) thì liệt kê luôn từng lượt vào/ra ngay trong thẻ
-function DayCell({ entry, day, month, year, isToday, title, showRuns = false, selected = false, onSelect }) {
+function DayCell({ entry, day, month, year, isToday, title, selected = false, onSelect }) {
   const tone = TONES[toneOf(entry)];
   return (
     <Tooltip content={<DayTooltip entry={entry} title={title} />} placement="above" delay={100}>
@@ -127,37 +126,27 @@ function DayCell({ entry, day, month, year, isToday, title, showRuns = false, se
             </>
           )}
         </div>
-        {showRuns && (
-          <div className={`flex flex-col gap-0.5 border-t border-(--color-border) px-2 py-1.5 text-xs tabular-nums ${tone.body}`}>
-            {entry.luot.map((r) => (
-              <div key={`${r.loai}-${r.thoi_gian}`} className="flex gap-2">
-                <span className="w-8">{r.loai === 'vao' ? 'Vào' : 'Ra'}</span>
-                <span>{String(r.thoi_gian).slice(11, 19)}</span>
-                {r.lap && <span className="opacity-70">(quẹt lặp, không tính)</span>}
-              </div>
-            ))}
-            {entry.ra_tu_dong && <div className="flex gap-2 opacity-80"><span className="w-8">Ra</span><span>{String(entry.ra_tu_dong).slice(11, 19)}</span><span>(tự tính, quên quẹt)</span></div>}
-          </div>
-        )}
       </div>
     </Tooltip>
   );
 }
 
-// Ô gọn cho màn hẹp: chỉ số ngày + tổng giờ, tô màu theo loại; bấm để xem chi tiết ngay dưới lịch
-function CompactCell({ entry, day, isToday, selected, onSelect }) {
+// Ô gọn cho màn hẹp: chỉ số ngày + tổng giờ, tô màu theo loại; chạm/bấm để mở tooltip lượt vào/ra và xem thẻ chi tiết bên dưới
+function CompactCell({ entry, day, title, isToday, selected, onSelect }) {
   const tone = TONES[toneOf(entry)];
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-label={`Ngày ${pad2(day)}, ${formatMinutes(entry.tong_phut)}`}
-      aria-pressed={selected}
-      className={`flex min-h-[56px] w-full flex-col overflow-hidden rounded-[6px] border border-(--color-border) p-0 outline-none focus-visible:ring-2 focus-visible:ring-(--color-accent) ${isToday || selected ? 'ring-2 ring-(--color-accent)' : ''}`}
-    >
-      <span className={`px-1 py-0.5 text-center text-[11px] font-medium tabular-nums ${tone.head}`}>{pad2(day)}</span>
-      <span className={`flex flex-1 items-center justify-center px-0.5 text-[11px] font-medium tabular-nums ${tone.body}`}>{entry.nghi === 'ca_ngay' && entry.so_lan_vao === 0 ? 'Nghỉ' : shortMinutes(entry.tong_phut)}</span>
-    </button>
+    <Tooltip content={<DayTooltip entry={entry} title={title} />} placement="above" touchTrigger="tap" delay={100}>
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-label={`Ngày ${pad2(day)}, ${formatMinutes(entry.tong_phut)}`}
+        aria-pressed={selected}
+        className={`flex min-h-[56px] w-full flex-col overflow-hidden rounded-[6px] border border-(--color-border) p-0 outline-none focus-visible:ring-2 focus-visible:ring-(--color-accent) ${isToday || selected ? 'ring-2 ring-(--color-accent)' : ''}`}
+      >
+        <span className={`px-1 py-0.5 text-center text-[11px] font-medium tabular-nums ${tone.head}`}>{pad2(day)}</span>
+        <span className={`flex flex-1 items-center justify-center px-0.5 text-[11px] font-medium tabular-nums ${tone.body}`}>{entry.nghi === 'ca_ngay' && entry.so_lan_vao === 0 ? 'Nghỉ' : shortMinutes(entry.tong_phut)}</span>
+      </button>
+    </Tooltip>
   );
 }
 
@@ -221,7 +210,7 @@ export default function AttendanceCalendar({ reloadKey }) {
             <Text color="secondary" display="inline">{tone.label}</Text>
           </span>
         ))}
-        <Text color="secondary" display="inline">Giờ trong văn phòng = các khoảng vào→ra, trừ nghỉ trưa 12:00–13:00. Bấm vào một ngày để xem từng lượt vào/ra (máy tính: rê chuột cũng thấy nhanh).</Text>
+        <Text color="secondary" display="inline">Giờ trong văn phòng = các khoảng vào→ra, trừ nghỉ trưa 12:00–13:00. Máy tính: rê chuột vào ngày để xem từng lượt vào/ra; điện thoại: chạm vào ngày để xem.</Text>
       </div>
 
       <ErrorBox message={error} />
@@ -238,19 +227,19 @@ export default function AttendanceCalendar({ reloadKey }) {
             if (!entry) return <EmptyCell key={key} day={pad2(day)} isToday={key === todayKey} selected={selected === key} onSelect={() => setSelected(key)} />;
             return (
               <div key={key} className="min-w-0">
-                {/* Màn rộng: ô đầy đủ có tooltip, bấm để xem chi tiết; màn hẹp: ô gọn bấm để xem chi tiết */}
+                {/* Màn rộng: ô đầy đủ có tooltip, bấm để xem chi tiết; màn hẹp: ô gọn chạm để hiện tooltip và xem thẻ chi tiết */}
                 <div className="hidden md:block"><DayCell entry={entry} day={day} month={month} year={year} isToday={key === todayKey} title={title} selected={selected === key} onSelect={() => setSelected(key)} /></div>
-                <div className="md:hidden"><CompactCell entry={entry} day={day} isToday={key === todayKey} selected={selected === key} onSelect={() => setSelected(key)} /></div>
+                <div className="md:hidden"><CompactCell entry={entry} day={day} title={title} isToday={key === todayKey} selected={selected === key} onSelect={() => setSelected(key)} /></div>
               </div>
             );
           })}
         </div>
       </div>
-      {/* Chi tiết ngày đang chọn (có liệt kê từng lượt vào/ra); chỉ hiện khi ngày đó thuộc tháng đang xem */}
+      {/* Chi tiết ngày đang chọn (tóm tắt trong ngày, không liệt kê lại từng lượt vào/ra); chỉ hiện khi ngày đó thuộc tháng đang xem */}
       {selected.startsWith(`${year}-${pad2(month + 1)}-`) && (
         <div className="md:max-w-md">
           {byDay.get(selected)
-            ? <DayCell entry={byDay.get(selected)} day={Number(selected.slice(8, 10))} month={month} year={year} isToday={selected === todayKey} showRuns title={`${WEEKDAYS[(offset + Number(selected.slice(8, 10)) - 1) % 7]}, ${selected.slice(8, 10)}/${selected.slice(5, 7)}/${selected.slice(0, 4)}`} />
+            ? <DayCell entry={byDay.get(selected)} day={Number(selected.slice(8, 10))} month={month} year={year} isToday={selected === todayKey} title={`${WEEKDAYS[(offset + Number(selected.slice(8, 10)) - 1) % 7]}, ${selected.slice(8, 10)}/${selected.slice(5, 7)}/${selected.slice(0, 4)}`} />
             : <Text color="secondary">Ngày {selected.slice(8, 10)}/{selected.slice(5, 7)}/{selected.slice(0, 4)} chưa có lượt chấm công nào.</Text>}
         </div>
       )}
